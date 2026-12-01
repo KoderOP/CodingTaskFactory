@@ -55,6 +55,7 @@ class Mutant:
     index: int  # position of the target node in ast.walk order
     killed: bool | None = None
     failing_tests: int = 0
+    source: str = ""  # the original line that was mutated
 
 
 def added_lines(patch: str) -> dict[str, set[int]]:
@@ -203,6 +204,8 @@ def run_mutation(rc: RunContext, task_dir: Path) -> dict[str, Any]:
         cands = [c for f, tree in trees.items() for c in candidates(tree, lines[f], f)]
         mutants = pick(cands, task_dir.name, MAX_MUTANTS)
         for m in mutants:
+            src_lines = originals[m.file].splitlines()
+            m.source = src_lines[m.line - 1].strip() if m.line <= len(src_lines) else ""
             mutated = apply_mutant(trees[m.file], m)
             source = ast.unparse(mutated) + "\n"
             compile(source, m.file, "exec")
@@ -247,14 +250,26 @@ def regenerate_tests(rc: RunContext, task_id: str, mutation: dict[str, Any], att
     state = load_prepare(p)
     bdir = p.builds / task_id
     out = BuildOutput.model_validate(read_json(bdir / "build_output.json"))
-    survivors = [m for m in mutation["mutants"] if not m["killed"]]
-    prompt = (
+    survivors = [
+        f"- {m['operator']} at {m['file']}:{m['line']}: {m['description']} | line: {m.get('source', '')}"
+        for m in mutation["mutants"] if not m["killed"]
+    ]
+    head = (
         f"The feature tests for task `{task_id}` let these deliberate breakages of the "
-        f"reference implementation survive:\n{survivors}\n\nInstruction:\n{out.instruction_md}\n\n"
-        f"Current tests:\n```python\n{out.test_code}\n```\n\nReturn an improved complete test "
-        "file that still passes against the reference implementation, fails without it, and "
-        "kills these mutants."
+        "reference implementation survive:\n" + "\n".join(survivors)
+        + f"\n\nSpecification:\n{out.instruction_md}\n\n"
     )
+    tail = ("Return an improved complete test file that still passes against the reference "
+            "implementation, fails without it, and kills these mutants. Use the `runner` "
+            "fixture or the API directly; warnings are errors; keep it under 200 lines.")
+    current = f"Current tests:\n```python\n{out.test_code}\n```\n\n"
+    budget = rc.llm.input_budget
+    from .llm import estimate_tokens
+
+    if budget is not None and (estimate_tokens(head + current + tail)
+                               + rc.llm.overhead_tokens(TestRegen)) > budget:
+        current = ""  # small context: regenerate from the specification alone
+    prompt = head + current + tail
     regen = rc.llm.structured("tests", f"{task_id}-regen-{attempt}", prompt, TestRegen)
     patched = make_worktree(p, state.base_commit, f"{task_id}-regen")
     pristine = make_worktree(p, state.base_commit, f"{task_id}-regen-base")

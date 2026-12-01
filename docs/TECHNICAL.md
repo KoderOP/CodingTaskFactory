@@ -240,6 +240,87 @@ The six final tasks differ in kind:
   long as all existing click tests still pass. For `complete-deprecated` they
   do: no existing test covers completion of deprecated items.
 
+## 6b. Small-context mode for the Groq free tier
+
+Groq's free (on-demand) tier allows **8,000 tokens per minute** and **200,000
+tokens per day** per model. Groq rejects any request whose input estimate
+exceeds the per-minute cap (HTTP 413). The full-context design sends click's
+`core.py` (~37K tokens) in one build prompt, so it cannot run there. When the
+live backend has a finite budget (`TF_TPM_LIMIT`, default 8000), the pipeline
+switches to a small-context mode. The replay backend and `TF_TPM_LIMIT=0`
+keep the original single-call path, so the committed tasks are reproduced
+unchanged.
+
+- **Budget and pacing** (`llm.py`): each prompt gets at most 55% of the
+  per-minute cap (`TF_INPUT_SHARE`); the rest of the window is left for the
+  answer. Oversized prompts fail fast with a clear message. Groq's
+  `x-ratelimit-remaining-tokens` / `x-ratelimit-reset-tokens` headers drive
+  the pauses between calls. gpt-oss models run with `reasoning_effort=low`.
+  A schema retry resends the original prompt plus a short note instead of the
+  whole previous answer. Truncated answers are retried as "be shorter". The
+  daily-quota error is turned into a one-line message.
+- **Strict structured outputs**: `response_format` uses `json_schema` with
+  `strict: true` (server-enforced). It falls back to JSON mode if a model
+  rejects that, and pydantic validation is unchanged either way.
+- **Batched proposals** (`propose.request_proposals`): 3 per call against a
+  slim repo map (~1.4K tokens). Each later batch is told what was already
+  proposed and which feature areas are still uncovered.
+- **Staged build** (`build.StagedBuilder`): instead of one call, four kinds:
+  1. *spec*: the instruction, plus the names of the source units it needs,
+     chosen from a compact AST index of the touched files (~750 tokens for
+     `core.py`). Unknown names are dropped by code.
+  2. *edits*: search/replace edits written against **verbatim** excerpts of
+     those units. `excerpts.py` packs them into the budget, splitting class
+     headers around their docstrings so nothing invented is shown.
+  3. *tests*.
+  4. *diagnose*: when the feature tests fail with the patch, it decides
+     whether the implementation or the tests are wrong.
+
+  Repairs regenerate only the faulty part. An edits repair shows the model
+  its previous edits as plain text, plus any units named in the failure.
+- **Deterministic edit hygiene** (`build.apply_edits`): stray diff `+`
+  markers are stripped; whole diffs are rejected; literal `\n` in a
+  newline-free search string is unescaped. Every edited file is compiled
+  before Docker runs, so syntax errors come back with the exact line.
+- **Novelty terms**: a term that already exists at the base commit (e.g.
+  `BadParameter`) cannot prove novelty. It is recorded but ignored, and a
+  proposal with no new identifiers is rejected with that reason.
+
+### Live Groq attempt on 2026-12-01 (free tier, `openai/gpt-oss-120b`)
+
+Logs: `runs/20261201-groq-live-attempt/llm/`.
+
+- **Propose: working.** After two fixes (below), Groq produced 12 schema-valid
+  proposals. The filters selected six, one per feature area: byte-size
+  type, `conflicts_with`, group default subcommand, rich help section,
+  envvar priority order and a completion prefix. They rejected one proposal
+  with no new identifiers and one near-duplicate (similarity 0.602).
+- **Build: not yet successful.** `group-default-subcommand` was built 5 times
+  (4 repair loops each). Every run surfaced a different failure mode, each
+  now handled in code:
+  1. a copied docstring marker;
+  2. diff `+` markers causing syntax errors;
+  3. escaped `\n` in search strings;
+  4. a misrouted import error;
+  5. repairs that couldn't see their own previous edits.
+
+  The last complete run failed semantically: the model changed
+  `Group.invoke` but not the no-argument exit in `parse_args`. Edit repairs
+  can now include extra units such as `parse_args`, but that fix could not be
+  tested live: the run stopped at the **200K tokens/day** quota (195,168
+  used).
+- **Two pipeline bugs found by the live run and fixed:**
+  - `strict_schema()` removed every `"title"` key, including the
+    `FeatureProposal.title` field, so models were sent a schema without that
+    field;
+  - existing identifiers were counted as novelty terms.
+- **Assessment.** The free tier can run propose. A full 6-task build needs
+  roughly 300-500K tokens, which is more than one day's quota for one model.
+  It will need several days, the other models' separate quotas
+  (`openai/gpt-oss-20b`, `qwen/qwen3.8-27b`), or a paid Groq tier. On the
+  evidence so far, a 120B model with ~4K-token prompts also needs more repair
+  loops on click's core than a full-context model would.
+
 ## 7. Failure cases and manual fixes (honest list)
 
 During authoring, the following problems were caught by the pipeline's

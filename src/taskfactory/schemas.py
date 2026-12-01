@@ -78,3 +78,31 @@ class BuildOutput(Strict):
 class TestRegen(Strict):
     test_code: str
     notes: str = ""
+
+
+# -- staged build (small-context mode) ------------------------------------------
+class SpecOutput(Strict):
+    instruction_md: str = Field(description="Full task statement shown to the agent")
+    needed_units: list[str] = Field(
+        description="Names from the source index (e.g. 'Group.add_command') whose code is "
+        "needed to implement the feature, most important first"
+    )
+
+
+class EditsOutput(Strict):
+    edits: list[FileEdit]
+
+
+class TestsOutput(Strict):
+    test_file_name: str = Field(description="tests/test_feature_<slug>.py")
+    test_code: str
+
+    @field_validator("test_file_name")
+    @classmethod
+    def _test_name(cls, v: str) -> str:
+        return BuildOutput._test_name(v)
+
+
+class Diagnosis(Strict):
+    culprit: Literal["implementation", "tests"]
+    reason: str

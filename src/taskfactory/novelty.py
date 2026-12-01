@@ -61,11 +61,20 @@ def search_prs(term: str) -> list[dict[str, Any]]:
 
 
 def check_novelty(repo: Path, base_tag: str, terms: list[str], offline: bool = False) -> dict[str, Any]:
+    """A term that already exists at the base commit cannot show that a feature is
+    new (it is e.g. an existing class the feature builds on), so it is recorded but
+    ignored. Only terms the feature *introduces* are searched in later refs/PRs."""
     run(["git", "fetch", "-q", "--tags", "origin"], cwd=repo, check=False, timeout=300)
     refs = later_refs(repo, base_tag)
     report: dict[str, Any] = {"checked_at": now_iso(), "refs_searched": refs, "terms": {}}
     novel = True
+    distinctive = 0
     for term in terms:
+        if grep_refs(repo, term, [base_tag]):
+            report["terms"][term] = {"exists_at_base": True, "source_hits": [],
+                                     "note": "already in click at the base commit; ignored"}
+            continue
+        distinctive += 1
         src_hits = grep_refs(repo, term, refs)
         entry: dict[str, Any] = {"source_hits": src_hits}
         if not offline:
@@ -80,5 +89,8 @@ def check_novelty(repo: Path, base_tag: str, terms: list[str], offline: bool = F
         if src_hits or entry.get("blocking_open_prs"):
             novel = False
         report["terms"][term] = entry
+    if distinctive == 0:
+        novel = False
+        report["reason"] = "no distinctive novelty terms (all already exist at the base commit)"
     report["novel"] = novel
     return report

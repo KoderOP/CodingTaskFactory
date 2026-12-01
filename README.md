@@ -100,7 +100,7 @@ cat runs/*/report.md
    cp .env.example .env      # only if .env does not exist yet
    # then edit .env:
    GROQ_API_KEY=your-groq-api-key-here   # <- replace with your key
-   TF_MODEL=llama-3.3-70b-versatile      # any Groq model id
+   TF_MODEL=openai/gpt-oss-120b         # any Groq model id your key can use
    ```
 
 3. Run:
@@ -109,9 +109,20 @@ cat runs/*/report.md
    make generate        # proposes 10 ideas, builds and validates 6 tasks
    ```
 
-Variables already exported in your shell override `.env`. The build prompt includes click's
-`core.py` (about 40K tokens), so choose a model and Groq plan whose context window and
-tokens-per-minute limit can take that.
+Variables already exported in your shell override `.env`.
+
+**Groq free tier.** The free tier allows 8,000 tokens per minute and 200,000 tokens per day
+per model. The pipeline adapts automatically (`TF_TPM_LIMIT=8000` by default):
+
+- prompts are kept under the per-minute cap;
+- calls are paced using Groq's rate-limit headers;
+- proposals come in small batches;
+- builds use small staged calls on verbatim code excerpts.
+
+A full 6-task run still needs roughly 300-500K tokens, which is more than one free-tier day
+for one model. Run it over several days, or set `TF_TPM_LIMIT` to your plan's limit (or `0`
+for unlimited) on a paid tier. See [docs/TECHNICAL.md](docs/TECHNICAL.md) §6b for details and
+the results of the first live attempt.
 
 ### Run it all inside a container
 
@@ -237,7 +248,8 @@ We followed what Harbor 0.25.0 actually expects. Details are in
 
 - The duplicate filter is a little strict: it rejected a "default subcommand" idea that was
   arguably distinct.
-- The live-API code path has been tested with a stubbed client; see the disclosure above.
+- Live Groq run (free tier, 2026-12-01): the propose stage works. The build stage has not yet
+  produced a passing task, and the daily token quota ran out during debugging (TECHNICAL.md §6b).
 
 ---
 

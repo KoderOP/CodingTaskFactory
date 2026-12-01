@@ -12,15 +12,19 @@ Every LLM claim is checked before use:
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from .context import RunContext
-from .mine import compact_map
+from .mine import compact_map, slim_map
 from .novelty import check_novelty
 from .schemas import FeatureProposal, ProposalBatch
 from .similarity import THRESHOLD, fingerprint, similarity
 from .state import load_prepare
 from .util import log, read_json, write_json
+
+TARGET_AREAS = ["param-types", "option-constraints", "help-formatting", "command-groups",
+                "value-sources", "shell-completion"]
 
 AREAS_HINT = """Spread proposals across different parts of click, for example:
 - a new ParamType with validation (types.py)
@@ -31,26 +35,54 @@ AREAS_HINT = """Spread proposals across different parts of click, for example:
 - shell-completion behaviour (shell_completion.py, *.shell_complete)"""
 
 
-def build_prompt(repo_map: dict[str, Any], count: int) -> str:
+def build_prompt(repo_map: dict[str, Any], count: int, slim: bool = False,
+                 avoid: list[str] | None = None) -> str:
+    view = slim_map(repo_map) if slim else compact_map(repo_map)
+    avoid_text = ""
+    if avoid:
+        covered = {a.rsplit("(", 1)[-1].rstrip(")") for a in avoid}
+        todo = [a for a in TARGET_AREAS if a not in covered]
+        avoid_text = ("\nAlready proposed (propose DIFFERENT features):\n- " + "\n- ".join(avoid)
+                      + "\n")
+        if todo:
+            avoid_text += ("Feature areas not covered yet - propose features in these areas "
+                           "first: " + ", ".join(todo) + "\n")
     return f"""Propose {count} candidate NEW FEATURE (or deliberate behaviour-change) tasks for the
 click library at release {repo_map['tag']} (commit {repo_map['base_commit']}).
 
 Rules:
 - No bug fixes. Each task starts from the unmodified upstream commit.
 - The feature must not exist in click at this commit, in later releases, on main, or in
-  open pull requests. Give `novelty_terms`: the distinctive identifiers (class, parameter
-  or attribute names) a maintainer would have used, so code can search for them.
+  open pull requests. Give `novelty_terms`: 1-3 NEW identifiers the feature would introduce
+  (new class, parameter or attribute names, e.g. `ByteSize`, `conflicts_with`), as a
+  maintainer would name them. Never list identifiers that already exist in click (such as
+  BadParameter, UsageError, Option); code greps later click versions for these terms.
 - Each feature must be testable offline with pytest and click.testing.CliRunner,
   need no new dependencies, and be implementable in roughly 50-250 lines.
 - Behaviour must be precise enough to specify exact error messages and edge cases.
 - Proposals must differ in behaviour, rules or interactions, not just in wording.
-- `files_touched` are repo-relative paths that exist (see the map) under src/click.
+- `files_touched` are repo-relative paths such as `src/click/core.py` or
+  `src/click/types.py` (modules of the map live under src/click/).
 
 {AREAS_HINT}
-
+{avoid_text}
 Repository map (JSON):
-{json.dumps(compact_map(repo_map), separators=(",", ":"))}
+{json.dumps(view, separators=(",", ":"))}
 """
+
+
+def normalize_files(prop: FeatureProposal, click_dir) -> None:
+    """Map bare module names (``core.py``) to ``src/click/core.py`` when that file
+    exists; anything else is left for ``validate_claims`` to judge."""
+    fixed = []
+    for f in prop.files_touched:
+        f = f.strip().lstrip("./")
+        if not f.startswith("src/click/") and "/" not in f and (click_dir / "src/click" / f).is_file():
+            f = f"src/click/{f}"
+        elif f.startswith("click/") and (click_dir / "src" / f).is_file():
+            f = f"src/{f}"
+        fixed.append(f)
+    prop.files_touched = list(dict.fromkeys(fixed))
 
 
 def validate_claims(prop: FeatureProposal, exports: set[str], click_dir) -> list[str]:
@@ -113,13 +145,33 @@ def select(
     return chosen
 
 
+def request_proposals(rc: RunContext, repo_map: dict[str, Any], n: int) -> ProposalBatch:
+    """One call when the context allows it, otherwise several small batches."""
+    from .llm import estimate_tokens
+
+    llm = rc.llm
+    budget = llm.input_budget
+    full = build_prompt(repo_map, n)
+    if budget is None or estimate_tokens(full) + llm.overhead_tokens(ProposalBatch) <= budget:
+        return llm.structured("propose", "candidates", full, ProposalBatch)
+
+    per_call = int(os.environ.get("TF_PROPOSALS_PER_CALL", "3"))
+    proposals: list[FeatureProposal] = []
+    for i in range(1, -(-n // per_call) + 1):
+        avoid = [f"{p.id}: {p.title} ({p.feature_area})" for p in proposals]
+        prompt = build_prompt(repo_map, min(per_call, n - len(proposals)), slim=True, avoid=avoid)
+        part = llm.structured("propose", f"candidates-{i}", prompt, ProposalBatch)
+        proposals += part.proposals
+    return ProposalBatch(proposals=proposals)
+
+
 def propose(rc: RunContext, count: int = 5, candidates: int | None = None,
             offline: bool = False) -> dict[str, Any]:
     p = rc.p
     state = load_prepare(p)
     repo_map = read_json(p.state / "repo_map.json")
     n = candidates or max(count + 3, 8)
-    batch = rc.llm.structured("propose", "candidates", build_prompt(repo_map, n), ProposalBatch)
+    batch = request_proposals(rc, repo_map, n)
 
     exports = set(repo_map["public_exports"])
     verdicts: dict[str, dict[str, Any]] = {}
@@ -130,6 +182,7 @@ def propose(rc: RunContext, count: int = 5, candidates: int | None = None,
             continue
         seen.add(prop.id)
         proposals.append(prop)
+        normalize_files(prop, p.click)
         problems = validate_claims(prop, exports, p.click)
         novelty = check_novelty(p.click, state.tag, prop.novelty_terms, offline=offline)
         status = "ok"
@@ -137,7 +190,8 @@ def propose(rc: RunContext, count: int = 5, candidates: int | None = None,
         if problems:
             status, reason = "rejected", "; ".join(problems)
         elif not novelty["novel"]:
-            status, reason = "rejected", "already exists upstream (see novelty report)"
+            status, reason = "rejected", novelty.get(
+                "reason", "already exists upstream (see novelty report)")
         verdicts[prop.id] = {"status": status, "reason": reason, "novelty": novelty}
         log.info("proposal %-28s %s %s", prop.id, status, reason)
 

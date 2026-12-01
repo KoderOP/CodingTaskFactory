@@ -1,0 +1,10 @@
+[
+  {
+    "time": "2026-12-01T17:27:48+00:00",
+    "stage": "build",
+    "task": "group-default-subcommand",
+    "status": "failed",
+    "repair_loops": 4,
+    "problem": "Edit could not be applied: edit 0: search text occurs 0 times in src/click/core.py (must be exactly once):\n    def __init__(n        self,n        name: str | None = None,n        commands: cabc.MutableMapping[str, Command]n        | cabc.Sequence[Command]n        | None = None,n        invoke_without_command: bool = False,n        no_args_is_help: bool | None = None,n        subcommand_metavar: str | No"
+  }
+]

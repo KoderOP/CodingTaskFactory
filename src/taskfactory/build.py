@@ -25,7 +25,15 @@ from .config import MAX_REPAIR_LOOPS, Paths
 from .context import RunContext
 from .docker import run_pytest
 from .propose import load_proposal
-from .schemas import BuildOutput, FeatureProposal
+from .schemas import (
+    BuildOutput,
+    Diagnosis,
+    EditsOutput,
+    FeatureProposal,
+    FileEdit,
+    SpecOutput,
+    TestsOutput,
+)
 from .state import load_pass_to_pass, load_prepare
 from .util import log, read_json, run, write_json
 
@@ -52,9 +60,38 @@ def remove_worktree(p: Paths, wt: Path) -> None:
 
 
 # -- edits -----------------------------------------------------------------------
+def _looks_like_diff(text: str) -> bool:
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    marked = [ln for ln in lines if re.match(r"^[+-](?![+-=])", ln)]
+    return bool(lines) and len(marked) >= max(1, len(lines) // 2)
+
+
+_ADDED_MARK = re.compile(r"^\+(?=[ \t]|$)", re.M)
+
+
+def strip_added_markers(text: str) -> str:
+    """Remove stray diff ``+`` markers from added lines (``+    code`` / ``+``).
+    Such a line is never valid source in click (continuations are indented)."""
+    return _ADDED_MARK.sub("", text)
+
+
 def apply_edits(root: Path, edits: list[Any]) -> list[str]:
     touched = []
+    for e in edits:
+        for field in ("search", "replace"):
+            value = getattr(e, field)
+            if "\n" not in value and "\\n" in value:
+                log.info("unescaping literal \\n in an edit of %s", e.path)
+                setattr(e, field, value.replace("\\n", "\n").replace("\\t", "\t"))
+        if _ADDED_MARK.search(e.replace) and not _ADDED_MARK.search(e.search):
+            log.info("stripping stray '+' diff markers from an edit of %s", e.path)
+            e.replace = strip_added_markers(e.replace)
     for i, e in enumerate(edits):
+        if _looks_like_diff(e.replace) or (e.search and _looks_like_diff(e.search)):
+            raise EditError(
+                f"edit {i}: text looks like a unified diff (lines start with '+' or '-'). "
+                "`search` and `replace` must be plain source code, not a diff."
+            )
         rel = Path(e.path)
         if rel.is_absolute() or ".." in rel.parts or not str(rel).startswith("src/click/"):
             raise EditError(f"edit {i}: path must be under src/click/: {e.path}")
@@ -75,6 +112,17 @@ def apply_edits(root: Path, edits: list[Any]) -> list[str]:
                 )
             target.write_text(text.replace(e.search, e.replace, 1), encoding="utf-8")
         touched.append(str(rel))
+    for rel in sorted(set(touched)):
+        if rel.endswith(".py"):
+            source = (root / rel).read_text(encoding="utf-8")
+            try:
+                compile(source, rel, "exec")
+            except SyntaxError as err:
+                line = source.splitlines()[err.lineno - 1] if err.lineno else ""
+                raise EditError(
+                    f"after applying the edits {rel} has a syntax error at line {err.lineno}: "
+                    f"{err.msg}: {line.strip()!r}"
+                ) from None
     return sorted(set(touched))
 
 
@@ -183,6 +231,240 @@ Source files at the base commit:
 """
 
 
+# -- builders: full-context (one call) and staged (small-context mode) -----------
+def summarize_failure(report: dict[str, Any], limit: int = 2500) -> str:
+    """Short, model-friendly summary of a verification report."""
+    parts = []
+    if report.get("too_few_tests") is not None:
+        parts.append(f"Only {report['too_few_tests']} feature tests were collected; at least "
+                     f"{MIN_FEATURE_TESTS} are required.")
+    if report.get("with_patch_failing"):
+        parts.append("Feature tests failing WITH the reference implementation: "
+                     + ", ".join(t.split("::")[-1] for t in report["with_patch_failing"][:12]))
+    if report.get("p2p_failing"):
+        parts.append("Existing click tests broken by the implementation: "
+                     + ", ".join(report["p2p_failing"][:12]))
+    if report.get("pass_without_patch"):
+        parts.append("Feature tests that PASS WITHOUT the feature (they must fail on the "
+                     "unmodified code; test only new behaviour): "
+                     + ", ".join(t.split("::")[-1] for t in report["pass_without_patch"][:12]))
+    output = report.get("feature_output") or report.get("full_output") or ""
+    if output:
+        keep = [ln for ln in output.splitlines()
+                if ln.startswith(("E ", "FAILED", "ERROR", ">")) or "Error" in ln]
+        parts.append("pytest output (excerpt):\n" + "\n".join(keep)[-limit:])
+    return "\n".join(parts)[: limit + 1500]
+
+
+class FullBuilder:
+    """One call returns the whole BuildOutput; used when context is unlimited."""
+
+    def __init__(self, rc: RunContext, p: Paths, prop: FeatureProposal, task_id: str):
+        self.rc, self.p, self.prop, self.task_id = rc, p, prop, task_id
+
+    def initial(self, extra_feedback: str | None, prev: BuildOutput | None) -> BuildOutput:
+        llm = self.rc.llm
+        if extra_feedback and prev is not None:
+            return llm.structured("build", f"{self.task_id}-rebuild",
+                                  feedback_prompt(self.prop, prev, extra_feedback), BuildOutput)
+        return llm.structured("build", self.task_id, build_prompt(self.p, self.prop), BuildOutput)
+
+    def repair(self, out: BuildOutput, failure: dict[str, Any], loop: int) -> BuildOutput:
+        return self.rc.llm.structured("build", f"{self.task_id}-repair-{loop}",
+                                      feedback_prompt(self.prop, out, failure["text"]),
+                                      BuildOutput)
+
+
+class StagedBuilder:
+    """Several small calls, each within the per-request token budget:
+    spec (+ which source units are needed) -> edits (from verbatim excerpts)
+    -> tests; repairs regenerate only the part at fault."""
+
+    MAX_UNITS = 10
+
+    def __init__(self, rc: RunContext, p: Paths, prop: FeatureProposal, task_id: str):
+        self.rc, self.p, self.prop, self.task_id = rc, p, prop, task_id
+        self.files = sorted(set(prop.files_touched))
+        if any(a.startswith("click.") and "." not in a[6:].split("(")[0] for a in prop.public_api):
+            self.files = sorted(set(self.files) | {"src/click/__init__.py"})
+        self.instruction = ""
+        self.units: list[str] = []
+
+    # prompts -------------------------------------------------------------------
+    def _proposal_brief(self) -> str:
+        d = self.prop.model_dump(include={"title", "kind", "summary", "behaviour_rules",
+                                          "public_api", "files_touched"})
+        return json.dumps(d, indent=1)
+
+    def spec(self, feedback: str = "") -> None:
+        from .excerpts import index
+
+        prompt = f"""Write the task statement for this click feature and list the source code
+units needed to implement it.
+
+Feature proposal:
+{self._proposal_brief()}
+
+`instruction_md`: the ONLY text the evaluated coding agent sees. Markdown, under 450 words.
+State the precise behaviour, the public API (names, signatures, defaults), edge cases and the
+exact error messages. Do not describe how to implement it and never mention tests.
+Only specify behaviour that click does not have yet, and do not change what existing
+introspection such as to_info_dict() returns for existing classes.
+
+`needed_units`: up to {self.MAX_UNITS} names from the index below (exactly as shown, e.g.
+`Group.add_command` or a function name) whose code must be read or edited, most important
+first.
+{feedback}
+Source index (click {load_prepare(self.p).tag}):
+{index(self.p.click, self.files)}
+"""
+        out = self.rc.llm.structured("build", f"{self.task_id}-spec", prompt, SpecOutput)
+        self.instruction = out.instruction_md
+        self.units = out.needed_units[: self.MAX_UNITS]
+
+    def edits(self, feedback: str = "", key: str = "edits",
+              previous: list[FileEdit] | None = None) -> list[FileEdit]:
+        from .excerpts import index, render
+        from .llm import estimate_tokens
+
+        llm = self.rc.llm
+        prev_text = ""
+        if previous:
+            # Show the model its own last attempt so a repair can debug it rather
+            # than start over; each edit carries the original code (search) too.
+            blocks = [
+                f"--- edit {i}: {e.path}\nSEARCH:\n{e.search}\nREPLACE:\n{e.replace}"
+                for i, e in enumerate(previous)
+            ]
+            prev_text = ("\nYour previous edits (shown as plain text; output them again as "
+                         "JSON with real newlines) - fix them:\n" + "\n".join(blocks)[:9000] + "\n")
+            extra = self._extra_units_hint(feedback)
+            if extra:
+                self.units = list(dict.fromkeys(self.units + extra))[: self.MAX_UNITS + 4]
+        head = f"""Implement this click feature as search/replace edits of the source code.
+
+Specification:
+{self.instruction}
+
+Rules for `edits` (list of {{path, search, replace}}):
+- Plain Python source only: no diff markers (+/-), no "###" excerpt header lines.
+- `search` must be copied VERBATIM from the excerpts below (exact indentation), be 2-15
+  lines long and occur exactly once in its file - include a distinctive line such as a
+  `def` line. `replace` is the complete new text for that span.
+- Only edit files under src/click/. Do not edit tests.
+- Keep all existing behaviour unchanged except where the specification requires it:
+  click's existing test suite must keep passing.
+- Trace the whole call path the feature affects (e.g. parsing happens in parse_args
+  before invoke) and edit every unit needed.
+{feedback}{prev_text}
+Source excerpts (unmodified base commit):
+"""
+        budget = (llm.input_budget or 10**6) - llm.overhead_tokens(EditsOutput) - estimate_tokens(head)
+        if previous and budget * 3 < 1500:
+            # Too little room for both: keep the previous edits, drop the excerpts.
+            excerpt_index = index(self.p.click, self.files)[:1500]
+            out = llm.structured("build", f"{self.task_id}-{key}",
+                                 head + "(omitted for space; unit index:)\n" + excerpt_index,
+                                 EditsOutput)
+            return out.edits
+        texts = [self.instruction, *self.prop.public_api, *self.prop.novelty_terms]
+        excerpt, unknown = render(self.p.click, self.files, self.units, texts,
+                                  max(1500, budget * 3))
+        if unknown:
+            log.info("build %s: unknown units ignored: %s", self.task_id, unknown)
+        out = llm.structured("build", f"{self.task_id}-{key}", head + excerpt, EditsOutput)
+        return out.edits
+
+    def _extra_units_hint(self, feedback: str) -> list[str]:
+        """Units mentioned in a failure (e.g. ``parse_args`` in a traceback) that
+        exist in the touched files but were not shown yet."""
+        from .excerpts import units as all_units
+
+        names = set()
+        for rel in self.files:
+            path = self.p.click / rel
+            if path.is_file():
+                names |= {u.name for u in all_units(path, rel)}
+        words = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", feedback))
+        return [n for n in sorted(names)
+                if "." in n and n.split(".")[1] in words and n not in self.units][:4]
+
+    def tests(self, feedback: str = "", key: str = "tests") -> TestsOutput:
+        slug = self.task_id.replace("-", "_")
+        prompt = f"""Write the hidden pytest file that grades this click feature.
+
+Specification:
+{self.instruction}
+
+Requirements:
+- test_file_name: tests/test_feature_{slug}.py
+- 8-15 focused tests that pin down every rule and exact error message of the specification,
+  so that deliberate breakages of an implementation (dropped branch, flipped condition,
+  changed message, off-by-one) are caught.
+- Every test must FAIL on current click (feature absent) and PASS on a correct
+  implementation. Do not test behaviour click already has.
+- Use the `runner` fixture (a click.testing.CliRunner) from click's tests/conftest.py, or
+  call the API directly. Use the new API only inside test functions, never at import time.
+  Warnings are errors in click's pytest configuration.
+- Keep the file under 180 lines.
+{feedback}"""
+        return self.rc.llm.structured("build", f"{self.task_id}-{key}", prompt, TestsOutput)
+
+    def diagnose(self, summary: str, loop: int) -> str:
+        prompt = f"""A reference implementation and its tests for this click feature disagree.
+
+Specification:
+{self.instruction[:5000]}
+
+Verification result:
+{summary}
+
+Decide which side contradicts the specification: the "implementation" or the "tests"."""
+        out = self.rc.llm.structured("build", f"{self.task_id}-diag-{loop}", prompt, Diagnosis)
+        log.info("build %s diagnosis: %s (%s)", self.task_id, out.culprit, out.reason[:120])
+        return out.culprit
+
+    # strategy interface ----------------------------------------------------------
+    def _assemble(self, edits: list[FileEdit], tests: TestsOutput) -> BuildOutput:
+        return BuildOutput(instruction_md=self.instruction, edits=edits,
+                           test_file_name=tests.test_file_name, test_code=tests.test_code)
+
+    def initial(self, extra_feedback: str | None, prev: BuildOutput | None) -> BuildOutput:
+        note = f"\nA previous attempt failed: {extra_feedback}\n" if extra_feedback else ""
+        self.spec(note)
+        return self._assemble(self.edits(note), self.tests(note))
+
+    def repair(self, out: BuildOutput, failure: dict[str, Any], loop: int) -> BuildOutput:
+        kind, report = failure["kind"], failure.get("report") or {}
+        tests = TestsOutput(test_file_name=out.test_file_name, test_code=out.test_code)
+        edits = out.edits
+        fb = lambda text: f"\nYour previous attempt failed verification:\n{text}\n"  # noqa: E731
+        if kind == "edit":
+            edits = self.edits(fb(failure["text"]), key=f"edits-r{loop}", previous=out.edits)
+        elif kind == "leak":
+            if "test function" in failure["text"]:
+                tests = self.tests(fb(failure["text"] + " Use different test names."),
+                                   key=f"tests-r{loop}")
+            else:
+                self.spec(fb(failure["text"]))
+                edits, tests = self.edits(key=f"edits-r{loop}"), self.tests(key=f"tests-r{loop}")
+        else:
+            summary = summarize_failure(report)
+            output = report.get("feature_output") or ""
+            broken_src = ("ImportError while loading conftest" in output
+                          or "/app/src/click/" in output and "Error" in output
+                          and not report.get("feature_test_ids"))
+            if report.get("p2p_failing") or broken_src:
+                edits = self.edits(fb(summary), key=f"edits-r{loop}", previous=out.edits)
+            elif report.get("too_few_tests") is not None or report.get("pass_without_patch"):
+                tests = self.tests(fb(summary), key=f"tests-r{loop}")
+            elif self.diagnose(summary, loop) == "implementation":
+                edits = self.edits(fb(summary), key=f"edits-r{loop}", previous=out.edits)
+            else:
+                tests = self.tests(fb(summary), key=f"tests-r{loop}")
+        return self._assemble(edits, tests)
+
+
 # -- stage entry point ---------------------------------------------------------------
 def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
           extra_feedback: str | None = None) -> dict[str, Any]:
@@ -193,15 +475,15 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
     out_dir = p.builds / task_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    llm = rc.llm
+    builder_cls = FullBuilder if rc.llm.input_budget is None else StagedBuilder
+    builder = builder_cls(rc, p, prop, task_id)
     if initial is not None:
         out = initial
-    elif extra_feedback:
-        prev = BuildOutput.model_validate(read_json(out_dir / "build_output.json"))
-        out = llm.structured("build", f"{task_id}-rebuild",
-                             feedback_prompt(prop, prev, extra_feedback), BuildOutput)
     else:
-        out = llm.structured("build", task_id, build_prompt(p, prop), BuildOutput)
+        prev = None
+        if extra_feedback and (out_dir / "build_output.json").exists():
+            prev = BuildOutput.model_validate(read_json(out_dir / "build_output.json"))
+        out = builder.initial(extra_feedback, prev)
 
     history = []
     loops = 0
@@ -209,6 +491,7 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
         patched = make_worktree(p, state.base_commit, f"{task_id}-patched")
         pristine = make_worktree(p, state.base_commit, f"{task_id}-pristine")
         problem = ""
+        failure: dict[str, Any] = {}
         report: dict[str, Any] = {}
         try:
             touched = apply_edits(patched, out.edits)
@@ -216,12 +499,15 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
             leaks = leak_problems(out)
             if leaks:
                 problem = "Instruction problems: " + "; ".join(leaks)
+                failure = {"kind": "leak", "text": problem}
             else:
                 report = verify(state, p2p, patched, pristine, out.test_file_name)
                 if not report["ok"]:
                     problem = json.dumps(report, indent=1)[:12000]
+                    failure = {"kind": "verify", "text": problem, "report": report}
         except EditError as e:
             problem = f"Edit could not be applied: {e}"
+            failure = {"kind": "edit", "text": problem}
             touched = []
         history.append({"loop": loops, "ok": not problem, "problem": problem[:4000]})
         log.info("build %s loop %d: %s", task_id, loops, "ok" if not problem else "FAILED")
@@ -235,8 +521,7 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
                                                 "repair_loops": loops, "history": history})
             raise RuntimeError(f"build {task_id} failed after {loops} repair loops")
         loops += 1
-        out = llm.structured("build", f"{task_id}-repair-{loops}",
-                             feedback_prompt(prop, out, problem), BuildOutput)
+        out = builder.repair(out, failure, loops)
 
     for wt in (patched, pristine):
         remove_worktree(p, wt)
@@ -248,6 +533,7 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
         "task_id": task_id,
         "status": "ok",
         "base_commit": state.base_commit,
+        "builder": builder_cls.__name__,
         "repair_loops": loops,
         "files_touched": touched,
         "test_file": Path(out.test_file_name).name,

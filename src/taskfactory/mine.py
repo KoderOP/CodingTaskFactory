@@ -148,3 +148,16 @@ def compact_map(repo_map: dict[str, Any]) -> dict[str, Any]:
     }
     keep["test_files"] = sorted(repo_map["tests"])
     return keep
+
+
+def slim_map(repo_map: dict[str, Any]) -> dict[str, Any]:
+    """Smallest useful view for small-context models: public surface only."""
+    keep = {k: repo_map[k] for k in (
+        "tag", "public_exports", "param_types", "decorators", "context_settings",
+        "command_init", "group_init", "parameter_init", "option_init", "shell_completion",
+    )}
+    keep["classes_by_module"] = {
+        name: [c["name"] for c in m["classes"]]
+        for name, m in repo_map["modules"].items() if m["classes"]
+    }
+    return keep

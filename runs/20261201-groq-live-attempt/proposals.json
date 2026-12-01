@@ -1,0 +1,1125 @@
+{
+  "count_requested": 6,
+  "candidates": [
+    {
+      "id": "byte-size-type",
+      "title": "Add a ByteSize ParamType for human\u2011readable size parsing",
+      "feature_area": "param-types",
+      "kind": "new-feature",
+      "summary": "Introduce a new ParamType that parses strings like \"10KB\", \"2.5MiB\" into integer byte counts.",
+      "rationale": "Many CLI tools need to accept size arguments. Providing a built\u2011in type avoids duplicated parsing logic across projects and gives consistent error messages.",
+      "behaviour_rules": [
+        "When used as a type, the option/argument value must be a string matching the pattern: optional whitespace, optional sign, numeric part (int or float), optional unit suffix (B, KB, KiB, MB, MiB, GB, GiB, TB, TiB, PB, PiB).",
+        "The parsed value is returned as an int representing the number of bytes.",
+        "If the suffix is omitted, the value is interpreted as bytes.",
+        "Invalid formats raise BadParameter with the message: \"{value!r} is not a valid byte size\".",
+        "Overflow (result > sys.maxsize) raises BadParameter with the message: \"{value!r} is too large\"."
+      ],
+      "public_api": [
+        "click.ByteSize"
+      ],
+      "files_touched": [
+        "src/click/types.py"
+      ],
+      "novelty_terms": [
+        "ByteSize",
+        "ByteSizeError"
+      ],
+      "novelty_argument": "A new ParamType class named ByteSize that can be imported from click.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "option-conflicts-with",
+      "title": "Add a conflicts_with constraint to Option",
+      "feature_area": "option-constraints",
+      "kind": "new-feature",
+      "summary": "Allow an Option to declare other option names that it cannot be used together with.",
+      "rationale": "Complex commands often have mutually exclusive flags (e.g., --quiet vs --verbose). Providing a declarative way to express this reduces boilerplate validation callbacks.",
+      "behaviour_rules": [
+        "Option may be instantiated with a new keyword argument conflicts_with: a sequence of option names (as strings) that are mutually exclusive.",
+        "During parsing, if any of the conflicting options are present in the same command invocation, Click raises BadOptionUsage with the message: \"Option '--{option}' conflicts with option '--{conflict}'\" where {option} is the name of the option being processed.",
+        "The check is performed after all options are parsed, so order of appearance does not matter.",
+        "If the same conflict is declared on both options, the error message references the option that appears later in the command line.",
+        "The feature does not affect positional arguments or subcommands."
+      ],
+      "public_api": [
+        "click.Option.conflicts_with"
+      ],
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "novelty_terms": [
+        "conflicts_with",
+        "ConflictingOptionError"
+      ],
+      "novelty_argument": "A new Option attribute named conflicts_with that accepts an iterable of option names.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "group-default-subcommand",
+      "title": "Support a default subcommand for Group",
+      "feature_area": "command-groups",
+      "kind": "new-feature",
+      "summary": "Add a default_command attribute to Group so that invoking the group without a subcommand runs a designated command.",
+      "rationale": "Many CLI tools expose a primary action directly under the top\u2011level command (e.g., `git commit` vs `git`). A default subcommand simplifies the user experience without requiring a wrapper command.",
+      "behaviour_rules": [
+        "Group may be instantiated with a new keyword argument default_command: the name (string) of a registered subcommand.",
+        "If the group is invoked without any subcommand name, Click resolves the default_command and executes it as if it had been typed.",
+        "If default_command is not provided, the existing behaviour (show help or error) is unchanged.",
+        "When the default command is executed, the Context object's command attribute is set to the subcommand, and the invoked subcommand receives the original arguments.",
+        "If the specified default_command does not exist in the group's commands mapping, Click raises ClickException with the message: \"Default command '{name}' not found in group '{group_name}'\"."
+      ],
+      "public_api": [
+        "click.Group.default_command"
+      ],
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "novelty_terms": [
+        "default_command",
+        "DefaultSubcommandError"
+      ],
+      "novelty_argument": "A new Group parameter named default_command that takes the name of a subcommand.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "rich-help-section",
+      "title": "Add a RichHelpSection class for styled help sections",
+      "feature_area": "help-formatting",
+      "kind": "new-feature",
+      "summary": "Introduce a RichHelpSection object that allows commands to define additional, styled help sections with optional titles and custom formatting.",
+      "rationale": "Complex CLI tools often need extra help sections (e.g., \"Environment Variables\", \"Examples\") that are visually distinct. Current Click help only supports a single epilog string, limiting readability. A dedicated section class enables clearer documentation without manual string concatenation.",
+      "behaviour_rules": [
+        "When a command defines a `rich_help_sections` attribute (list of RichHelpSection), the HelpFormatter will render each section after the options list.",
+        "Each RichHelpSection must accept `title` (optional string) and `content` (string or list of strings). If `title` is provided, it is rendered in bold and underlined.",
+        "If `content` is a list, each element is rendered as a separate paragraph.",
+        "The rendered help must preserve existing indentation and wrap lines according to the terminal width.",
+        "If a section's `title` is omitted, its content is rendered without a heading.",
+        "The feature must not affect the output of commands that do not define `rich_help_sections`."
+      ],
+      "public_api": [
+        "click.RichHelpSection",
+        "click.Command.rich_help_sections"
+      ],
+      "files_touched": [
+        "src/click/formatting.py",
+        "src/click/core.py"
+      ],
+      "novelty_terms": [
+        "RichHelpSection",
+        "rich_help_sections"
+      ],
+      "novelty_argument": "Introduce a new public class and a new attribute on Command to hold styled help sections.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "envvar-priority-order",
+      "title": "Configurable priority order for environment variable and default map values",
+      "feature_area": "value-sources",
+      "kind": "new-feature",
+      "summary": "Add a `value_source_priority` context setting that lets developers specify the order in which Click resolves values from defaults, environment variables, and default maps.",
+      "rationale": "Different projects have varying expectations about whether an explicit default map should override an environment variable or vice\u2011versa. Click currently hard\u2011codes the order (default map \u2192 envvar \u2192 default). Providing a configurable order improves flexibility for enterprise environments.",
+      "behaviour_rules": [
+        "A new context setting `value_source_priority` accepts a list containing any permutation of the strings: \"default_map\", \"envvar\", \"default\".",
+        "When resolving a parameter value, Click iterates over the list in order and uses the first source that provides a value.",
+        "If the list is omitted, the default order remains: default_map, envvar, default.",
+        "Invalid entries in the list raise a `click.UsageError` with message: \"Invalid value source '{entry}' in value_source_priority\".",
+        "The setting applies to all parameters of the command hierarchy unless overridden in a sub\u2011command's context."
+      ],
+      "public_api": [
+        "click.Context.value_source_priority"
+      ],
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "novelty_terms": [
+        "value_source_priority",
+        "ValueSourcePriority"
+      ],
+      "novelty_argument": "Add a new context attribute and validation logic for configurable value source ordering.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "custom-shell-completion-prefix",
+      "title": "Allow custom prefix for shell completion suggestions",
+      "feature_area": "shell-completion",
+      "kind": "new-feature",
+      "summary": "Introduce a `completion_prefix` parameter to `Option` that, when set, prefixes all completion suggestions for that option with the given string.",
+      "rationale": "Some shells or tooling expect completion items to carry a prefix (e.g., \"--file=\") to indicate that the suggestion includes the option flag. Click currently returns only the raw value, requiring post\u2011processing. A built\u2011in prefix simplifies integration with such shells.",
+      "behaviour_rules": [
+        "`Option` gains a new keyword argument `completion_prefix` (default None).",
+        "If `completion_prefix` is a non\u2011empty string, the `shell_complete` method will prepend it to each suggestion returned by the option's type or custom `shell_complete` callback.",
+        "The prefix is added only for completions generated by the option itself; global completions (e.g., command names) are unaffected.",
+        "When the prefix is applied, the returned `CompletionItem`'s `value` field includes the prefix, while the `display` field remains unchanged.",
+        "If the prefix contains whitespace, a `UsageError` is raised with message: \"completion_prefix must not contain whitespace\".",
+        "Existing tests that rely on raw completions must continue to pass when `completion_prefix` is not set."
+      ],
+      "public_api": [
+        "click.Option.completion_prefix"
+      ],
+      "files_touched": [
+        "src/click/core.py",
+        "src/click/shell_completion.py"
+      ],
+      "novelty_terms": [
+        "completion_prefix",
+        "CustomCompletionPrefix"
+      ],
+      "novelty_argument": "Add a new Option attribute to control prefixing of shell completion suggestions.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "range-option",
+      "title": "Add a numeric range constraint to Option",
+      "feature_area": "option-constraints",
+      "kind": "new-feature",
+      "summary": "Introduce a `range` argument for ``click.Option`` that validates the numeric value falls within a specified inclusive range.",
+      "rationale": "Many CLI tools need to restrict numeric options to a specific interval (e.g., port numbers, timeout values). Existing ``IntRange`` ParamType works for arguments but not for options that accept strings and need conversion. A dedicated ``range`` constraint provides a clear, reusable way to enforce bounds without creating a custom ParamType each time.",
+      "behaviour_rules": [
+        "When ``range`` is supplied, the option must accept ``int`` or ``float`` values (depending on the underlying ``type``).",
+        "If the supplied value is outside the inclusive ``(min, max)`` tuple, Click raises ``BadParameter`` with the message: \"Invalid value for '--<name>': <value> is not in the range <min>.. <max>.\"",
+        "If ``range`` is provided but the option's ``type`` is not a numeric ParamType, Click raises ``TypeError`` at command definition time with the message: \"Option '--<name>' has a non-numeric type but a range constraint was supplied.\"",
+        "The ``range`` argument can be omitted; in that case behaviour is unchanged.",
+        "When ``multiple=True`` is used, each value is validated against the range individually."
+      ],
+      "public_api": [
+        "Option.range"
+      ],
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "novelty_terms": [
+        "range"
+      ],
+      "novelty_argument": "A new ``range`` keyword argument on ``click.Option`` that accepts a ``(min, max)`` tuple of numbers.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "json-config-source",
+      "title": "Add JSON file as a value source for parameters",
+      "feature_area": "value-sources",
+      "kind": "new-feature",
+      "summary": "Allow ``click`` commands to load default values from a JSON configuration file specified via ``--config`` or an environment variable.",
+      "rationale": "Complex CLI applications often have many options. Providing a JSON config file gives users a convenient way to persist defaults. Click currently supports ``default_map`` and environment variables but not structured file sources.",
+      "behaviour_rules": [
+        "A new ``json_config_path`` parameter can be added to ``click.Command`` (or via ``@click.command`` decorator) that points to a JSON file.",
+        "If ``json_config_path`` is set (either via the ``--config`` option or the ``CLICK_CONFIG`` env var), Click loads the file before parsing other options.",
+        "Values from the JSON file populate the command's ``default_map``; they are overridden by explicit command\u2011line arguments and then by environment variables, preserving the existing precedence order.",
+        "If the JSON file cannot be read or is malformed, Click raises ``BadParameter`` with the message: \"Unable to load configuration from '<path>': <error>\".",
+        "Only top\u2011level keys that match parameter names are considered; nested structures are ignored."
+      ],
+      "public_api": [
+        "Command.json_config_path",
+        "Option('--config', type=click.Path(exists=True, dir_okay=False), help='Path to JSON config file')"
+      ],
+      "files_touched": [
+        "src/click/core.py",
+        "src/click/types.py"
+      ],
+      "novelty_terms": [
+        "json_config_path"
+      ],
+      "novelty_argument": "A new ``json_config_path`` attribute on ``click.Command`` that enables loading defaults from a JSON file.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "port-number-type",
+      "title": "Add a PortNumber ParamType for validating TCP/UDP port numbers",
+      "feature_area": "param-types",
+      "kind": "new-feature",
+      "summary": "Introduce a ParamType that parses integers and validates they are within the valid port range (0\u201165535).",
+      "rationale": "Many CLI tools accept network ports as arguments. A dedicated type avoids repetitive validation logic and provides clear error messages.",
+      "behaviour_rules": [
+        "When used as a type, the option/argument accepts integer strings representing numbers 0\u201165535 inclusive.",
+        "Values outside this range raise a BadParameter with the message: \"'{value}' is not a valid port number (must be 0-65535).\"",
+        "Non\u2011numeric input raises a BadParameter with the message: \"'{value}' is not a valid integer port number.\"",
+        "The type integrates with click's automatic help generation, showing \"[port]\" as the metavar and \"Port number (0-65535)\" in the help description."
+      ],
+      "public_api": [
+        "click.PortNumber"
+      ],
+      "files_touched": [
+        "src/click/types.py"
+      ],
+      "novelty_terms": [
+        "PortNumber",
+        "PortRangeError"
+      ],
+      "novelty_argument": "A new ParamType class for port validation that does not exist in any released version of click.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "option-requires-any",
+      "title": "Add a requires_any constraint to Option for dependent option groups",
+      "feature_area": "option-constraints",
+      "kind": "new-feature",
+      "summary": "Allow an Option to declare that at least one option from a specified set must be present when the option itself is used.",
+      "rationale": "Complex commands often need one of several alternative flags (e.g., --file or --url). A built\u2011in constraint makes this pattern declarative and reduces boilerplate validation code.",
+      "behaviour_rules": [
+        "Option can be instantiated with a new keyword argument requires_any=[<option names>].",
+        "If the option is supplied on the command line and none of the listed alternatives are present, click raises a BadParameter with the message: \"Option '--<name>' requires at least one of: --<alt1>, --<alt2>, ...\".",
+        "If the option is not supplied, the constraint is not evaluated.",
+        "The constraint works with both short and long option names and respects aliases.",
+        "Help text automatically includes a note: \"Requires one of: --<alt1>, --<alt2>, ...\"."
+      ],
+      "public_api": [
+        "Option.requires_any",
+        "MissingRequiredAnyOption"
+      ],
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "novelty_terms": [
+        "requires_any",
+        "MissingRequiredAnyOption"
+      ],
+      "novelty_argument": "A new Option attribute and associated error class that enforce a group\u2011requirement relationship.",
+      "difficulty": "medium"
+    }
+  ],
+  "verdicts": {
+    "byte-size-type": {
+      "status": "ok",
+      "reason": "",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:01+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "ByteSize": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          },
+          "ByteSizeError": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    },
+    "option-conflicts-with": {
+      "status": "ok",
+      "reason": "",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:03+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "conflicts_with": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          },
+          "ConflictingOptionError": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    },
+    "group-default-subcommand": {
+      "status": "ok",
+      "reason": "",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:06+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "default_command": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          },
+          "DefaultSubcommandError": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    },
+    "rich-help-section": {
+      "status": "ok",
+      "reason": "",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:08+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "RichHelpSection": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          },
+          "rich_help_sections": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    },
+    "envvar-priority-order": {
+      "status": "ok",
+      "reason": "",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:10+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "value_source_priority": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          },
+          "ValueSourcePriority": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    },
+    "custom-shell-completion-prefix": {
+      "status": "ok",
+      "reason": "",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:13+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "completion_prefix": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          },
+          "CustomCompletionPrefix": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    },
+    "range-option": {
+      "status": "rejected",
+      "reason": "no distinctive novelty terms (all already exist at the base commit)",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:15+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "range": {
+            "exists_at_base": true,
+            "source_hits": [],
+            "note": "already in click at the base commit; ignored"
+          }
+        },
+        "reason": "no distinctive novelty terms (all already exist at the base commit)",
+        "novel": false
+      }
+    },
+    "json-config-source": {
+      "status": "spare",
+      "reason": "valid, not needed for the requested count",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:16+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "json_config_path": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    },
+    "port-number-type": {
+      "status": "spare",
+      "reason": "valid, not needed for the requested count",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:17+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "PortNumber": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          },
+          "PortRangeError": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    },
+    "option-requires-any": {
+      "status": "rejected",
+      "reason": "near-duplicate of option-conflicts-with (similarity 0.602)",
+      "novelty": {
+        "checked_at": "2026-12-01T17:07:18+00:00",
+        "refs_searched": [
+          "origin/main"
+        ],
+        "terms": {
+          "requires_any": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          },
+          "MissingRequiredAnyOption": {
+            "source_hits": [],
+            "pr_hits": [],
+            "blocking_open_prs": []
+          }
+        },
+        "novel": true
+      }
+    }
+  },
+  "fingerprints": {
+    "byte-size-type": {
+      "area": "param-types",
+      "files": [
+        "src/click/types.py"
+      ],
+      "api_tokens": [
+        "byte",
+        "size"
+      ],
+      "text_tokens": [
+        "argument",
+        "bad",
+        "byte",
+        "bytes",
+        "counts",
+        "float",
+        "formats",
+        "int",
+        "integer",
+        "interpreted",
+        "introduce",
+        "invalid",
+        "large",
+        "like",
+        "matching",
+        "maxsize",
+        "message",
+        "number",
+        "numeric",
+        "omitted",
+        "option",
+        "optional",
+        "overflow",
+        "parameter",
+        "parsed",
+        "parses",
+        "part",
+        "pattern",
+        "raise",
+        "raises",
+        "representing",
+        "result",
+        "returned",
+        "sign",
+        "size",
+        "string",
+        "strings",
+        "suffix",
+        "sys",
+        "too",
+        "type",
+        "unit",
+        "used",
+        "valid",
+        "whitespace"
+      ]
+    },
+    "option-conflicts-with": {
+      "area": "option-constraints",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "conflicts",
+        "option"
+      ],
+      "text_tokens": [
+        "affect",
+        "after",
+        "allow",
+        "appearance",
+        "appears",
+        "argument",
+        "arguments",
+        "bad",
+        "being",
+        "both",
+        "cannot",
+        "check",
+        "command",
+        "conflict",
+        "conflicting",
+        "conflicts",
+        "declare",
+        "declared",
+        "does",
+        "during",
+        "error",
+        "exclusive",
+        "feature",
+        "instantiated",
+        "invocation",
+        "keyword",
+        "later",
+        "line",
+        "matter",
+        "may",
+        "message",
+        "mutually",
+        "name",
+        "names",
+        "option",
+        "options",
+        "order",
+        "other",
+        "parsed",
+        "parsing",
+        "performed",
+        "positional",
+        "present",
+        "processed",
+        "raises",
+        "references",
+        "sequence",
+        "strings",
+        "subcommands",
+        "together",
+        "usage",
+        "used",
+        "where"
+      ]
+    },
+    "group-default-subcommand": {
+      "area": "command-groups",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "command",
+        "default",
+        "group"
+      ],
+      "text_tokens": [
+        "argument",
+        "arguments",
+        "attribute",
+        "been",
+        "behaviour",
+        "command",
+        "commands",
+        "context",
+        "default",
+        "designated",
+        "does",
+        "error",
+        "exception",
+        "executed",
+        "executes",
+        "exist",
+        "existing",
+        "found",
+        "group",
+        "had",
+        "help",
+        "instantiated",
+        "invoked",
+        "invoking",
+        "keyword",
+        "mapping",
+        "may",
+        "message",
+        "name",
+        "object",
+        "original",
+        "provided",
+        "raises",
+        "receives",
+        "registered",
+        "resolves",
+        "runs",
+        "set",
+        "show",
+        "specified",
+        "string",
+        "subcommand",
+        "typed",
+        "unchanged",
+        "without"
+      ]
+    },
+    "rich-help-section": {
+      "area": "help-formatting",
+      "files": [
+        "src/click/core.py",
+        "src/click/formatting.py"
+      ],
+      "api_tokens": [
+        "command",
+        "help",
+        "rich",
+        "section",
+        "sections"
+      ],
+      "text_tokens": [
+        "accept",
+        "according",
+        "additional",
+        "affect",
+        "after",
+        "allows",
+        "attribute",
+        "bold",
+        "command",
+        "commands",
+        "content",
+        "custom",
+        "define",
+        "defines",
+        "element",
+        "existing",
+        "feature",
+        "formatter",
+        "formatting",
+        "heading",
+        "help",
+        "indentation",
+        "introduce",
+        "lines",
+        "list",
+        "object",
+        "omitted",
+        "optional",
+        "options",
+        "output",
+        "paragraph",
+        "preserve",
+        "provided",
+        "render",
+        "rendered",
+        "rich",
+        "section",
+        "sections",
+        "separate",
+        "string",
+        "strings",
+        "styled",
+        "terminal",
+        "title",
+        "titles",
+        "underlined",
+        "width",
+        "will",
+        "without",
+        "wrap"
+      ]
+    },
+    "envvar-priority-order": {
+      "area": "value-sources",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "context",
+        "priority",
+        "source"
+      ],
+      "text_tokens": [
+        "accepts",
+        "applies",
+        "command",
+        "containing",
+        "context",
+        "default",
+        "defaults",
+        "developers",
+        "entries",
+        "entry",
+        "environment",
+        "envvar",
+        "error",
+        "first",
+        "hierarchy",
+        "invalid",
+        "iterates",
+        "lets",
+        "list",
+        "map",
+        "maps",
+        "message",
+        "omitted",
+        "order",
+        "over",
+        "overridden",
+        "parameter",
+        "parameters",
+        "permutation",
+        "priority",
+        "provides",
+        "raise",
+        "remains",
+        "resolves",
+        "resolving",
+        "setting",
+        "source",
+        "specify",
+        "strings",
+        "sub",
+        "unless",
+        "usage",
+        "uses",
+        "variables",
+        "which"
+      ]
+    },
+    "custom-shell-completion-prefix": {
+      "area": "shell-completion",
+      "files": [
+        "src/click/core.py",
+        "src/click/shell_completion.py"
+      ],
+      "api_tokens": [
+        "completion",
+        "option",
+        "prefix"
+      ],
+      "text_tokens": [
+        "added",
+        "applied",
+        "argument",
+        "callback",
+        "command",
+        "complete",
+        "completion",
+        "completions",
+        "contain",
+        "contains",
+        "continue",
+        "custom",
+        "default",
+        "display",
+        "empty",
+        "error",
+        "existing",
+        "field",
+        "gains",
+        "generated",
+        "given",
+        "global",
+        "includes",
+        "introduce",
+        "item",
+        "itself",
+        "keyword",
+        "message",
+        "method",
+        "names",
+        "non",
+        "option",
+        "parameter",
+        "pass",
+        "prefix",
+        "prefixes",
+        "prepend",
+        "raised",
+        "raw",
+        "rely",
+        "remains",
+        "returned",
+        "set",
+        "shell",
+        "string",
+        "suggestion",
+        "suggestions",
+        "tests",
+        "type",
+        "unaffected",
+        "unchanged",
+        "usage",
+        "while",
+        "whitespace",
+        "will"
+      ]
+    },
+    "range-option": {
+      "area": "option-constraints",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "option",
+        "range"
+      ],
+      "text_tokens": [
+        "accept",
+        "against",
+        "argument",
+        "bad",
+        "behaviour",
+        "but",
+        "case",
+        "command",
+        "constraint",
+        "definition",
+        "depending",
+        "error",
+        "falls",
+        "float",
+        "has",
+        "inclusive",
+        "individually",
+        "int",
+        "introduce",
+        "invalid",
+        "max",
+        "message",
+        "min",
+        "multiple",
+        "name",
+        "non",
+        "numeric",
+        "omitted",
+        "option",
+        "outside",
+        "parameter",
+        "provided",
+        "raises",
+        "range",
+        "specified",
+        "supplied",
+        "time",
+        "tuple",
+        "type",
+        "unchanged",
+        "underlying",
+        "used",
+        "validated",
+        "validates",
+        "was",
+        "within"
+      ]
+    },
+    "json-config-source": {
+      "area": "value-sources",
+      "files": [
+        "src/click/core.py",
+        "src/click/types.py"
+      ],
+      "api_tokens": [
+        "command",
+        "config",
+        "dir",
+        "exists",
+        "file",
+        "help",
+        "json",
+        "okay",
+        "option",
+        "path",
+        "type"
+      ],
+      "text_tokens": [
+        "added",
+        "allow",
+        "arguments",
+        "bad",
+        "before",
+        "cannot",
+        "command",
+        "commands",
+        "config",
+        "configuration",
+        "considered",
+        "decorator",
+        "default",
+        "either",
+        "env",
+        "environment",
+        "error",
+        "existing",
+        "explicit",
+        "file",
+        "ignored",
+        "json",
+        "keys",
+        "level",
+        "line",
+        "load",
+        "loads",
+        "malformed",
+        "map",
+        "match",
+        "message",
+        "names",
+        "nested",
+        "option",
+        "options",
+        "order",
+        "other",
+        "overridden",
+        "parameter",
+        "parsing",
+        "path",
+        "points",
+        "populate",
+        "precedence",
+        "preserving",
+        "raises",
+        "read",
+        "set",
+        "specified",
+        "structures",
+        "they",
+        "top",
+        "unable",
+        "var",
+        "variable",
+        "variables",
+        "via"
+      ]
+    },
+    "port-number-type": {
+      "area": "param-types",
+      "files": [
+        "src/click/types.py"
+      ],
+      "api_tokens": [
+        "number",
+        "port"
+      ],
+      "text_tokens": [
+        "accepts",
+        "argument",
+        "automatic",
+        "bad",
+        "description",
+        "generation",
+        "help",
+        "inclusive",
+        "input",
+        "integer",
+        "integers",
+        "integrates",
+        "introduce",
+        "message",
+        "metavar",
+        "non",
+        "number",
+        "numbers",
+        "numeric",
+        "option",
+        "outside",
+        "parameter",
+        "parses",
+        "port",
+        "raise",
+        "raises",
+        "range",
+        "representing",
+        "showing",
+        "strings",
+        "they",
+        "type",
+        "used",
+        "valid",
+        "validates",
+        "within"
+      ]
+    },
+    "option-requires-any": {
+      "area": "option-constraints",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "missing",
+        "option",
+        "required",
+        "requires"
+      ],
+      "text_tokens": [
+        "aliases",
+        "allow",
+        "alt1",
+        "alt2",
+        "alternatives",
+        "argument",
+        "automatically",
+        "bad",
+        "both",
+        "command",
+        "constraint",
+        "declare",
+        "evaluated",
+        "help",
+        "includes",
+        "instantiated",
+        "itself",
+        "keyword",
+        "least",
+        "line",
+        "listed",
+        "long",
+        "message",
+        "name",
+        "names",
+        "note",
+        "one",
+        "option",
+        "parameter",
+        "present",
+        "raises",
+        "requires",
+        "respects",
+        "set",
+        "short",
+        "specified",
+        "supplied",
+        "text",
+        "used",
+        "works"
+      ]
+    }
+  },
+  "selected": [
+    "byte-size-type",
+    "option-conflicts-with",
+    "group-default-subcommand",
+    "rich-help-section",
+    "envvar-priority-order",
+    "custom-shell-completion-prefix"
+  ]
+}

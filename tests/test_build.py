@@ -72,6 +72,8 @@ BAD = GOOD.model_copy(update={"edits": [FileEdit(path="src/click/a.py", search="
 
 
 class FakeLLM:
+    input_budget = None
+
     def __init__(self, replies):
         self.replies = list(replies)
         self.keys = []
@@ -139,3 +141,93 @@ def test_build_verification_failure_is_fed_back(fake_env, monkeypatch):
     result = build_mod.build(_rc(fake_env, llm), "demo-feature")
     assert result["repair_loops"] == 1
     assert "pass_without_patch" in llm.keys[1][2]
+
+
+class BudgetLLM(FakeLLM):
+    input_budget = 4400
+
+    def __init__(self, replies):
+        super().__init__([])
+        self.by_key = replies
+
+    def overhead_tokens(self, schema):
+        return 300
+
+    def structured(self, stage, key, prompt, schema, **kw):
+        self.keys.append((stage, key, prompt))
+        kind = key.split(f"{PROP.id}-", 1)[1].split("-")[0]
+        return self.by_key[kind].pop(0)
+
+
+def test_staged_build_routes_repairs(fake_env, monkeypatch):
+    from taskfactory.schemas import Diagnosis, EditsOutput, SpecOutput, TestsOutput
+
+    monkeypatch.setattr(build_mod, "load_prepare",
+                        lambda p_: SimpleNamespace(base_commit="0" * 40, image="img", tag="8.5.1"))
+    reports = iter([
+        {"ok": False, "pass_without_patch": ["t::a"]},            # -> tests regenerated
+        {"ok": False, "with_patch_failing": ["t::b"], "feature_output": "E  boom"},  # -> diagnose
+        {"ok": False, "p2p_failing": ["tests/test_basic.py::x"]},  # -> edits regenerated
+        {"ok": True, "fail_to_pass": ["t::a", "t::b"]},
+    ])
+    monkeypatch.setattr(build_mod, "verify", lambda *a: next(reports))
+    tests = TestsOutput(test_file_name="tests/test_feature_demo.py", test_code="def test_a(): pass\n")
+    edits = EditsOutput(edits=GOOD.edits)
+    llm = BudgetLLM({
+        "spec": [SpecOutput(instruction_md=GOOD.instruction_md, needed_units=["f"])],
+        "edits": [edits, edits],
+        "tests": [tests, tests, tests],
+        "diag": [Diagnosis(culprit="tests", reason="test expects wrong message")],
+    })
+    result = build_mod.build(_rc(fake_env, llm), "demo-feature")
+    assert result["builder"] == "StagedBuilder"
+    assert result["repair_loops"] == 3
+    keys = [k for _, k, _ in llm.keys]
+    assert keys == ["demo-feature-spec", "demo-feature-edits", "demo-feature-tests",
+                    "demo-feature-tests-r1", "demo-feature-diag-2", "demo-feature-tests-r2",
+                    "demo-feature-edits-r3"]
+    assert "PASS WITHOUT the feature" in llm.keys[3][2]
+    assert "Existing click tests broken" in llm.keys[6][2]
+
+
+def test_staged_build_edit_error_regenerates_edits(fake_env, monkeypatch):
+    from taskfactory.schemas import EditsOutput, SpecOutput, TestsOutput
+
+    monkeypatch.setattr(build_mod, "load_prepare",
+                        lambda p_: SimpleNamespace(base_commit="0" * 40, image="img", tag="8.5.1"))
+    tests = TestsOutput(test_file_name="tests/test_feature_demo.py", test_code="def test_a(): pass\n")
+    llm = BudgetLLM({
+        "spec": [SpecOutput(instruction_md=GOOD.instruction_md, needed_units=[])],
+        "edits": [EditsOutput(edits=BAD.edits), EditsOutput(edits=GOOD.edits)],
+        "tests": [tests],
+    })
+    result = build_mod.build(_rc(fake_env, llm), "demo-feature")
+    assert result["repair_loops"] == 1
+    assert llm.keys[-1][1] == "demo-feature-edits-r1"
+    assert "occurs 0 times" in llm.keys[-1][2]
+
+
+def test_apply_rejects_diff_style_text(tree):
+    edit = FileEdit(path="src/click/a.py", search="y = 2\n", replace="+y = 3\n+z = 4\n")
+    with pytest.raises(EditError, match="looks like a unified diff"):
+        apply_edits(tree, [edit])
+
+
+def test_apply_reports_syntax_errors(tree):
+    edit = FileEdit(path="src/click/a.py", search="y = 2\n", replace="y = (\n")
+    with pytest.raises(EditError, match="syntax error at line"):
+        apply_edits(tree, [edit])
+
+
+def test_apply_strips_stray_added_markers(tree):
+    edit = FileEdit(path="src/click/a.py", search="y = 2\n",
+                    replace="y = 2\ndef f():\n+    return 1\n+\n")
+    apply_edits(tree, [edit])
+    assert (tree / "src/click/a.py").read_text() == (
+        "x = 1\ny = 2\ndef f():\n    return 1\n\nx = 1\n")
+
+
+def test_apply_unescapes_literal_newlines(tree):
+    edit = FileEdit(path="src/click/a.py", search="x = 1\\ny = 2\\n", replace="x = 1\\ny = 3\\n")
+    apply_edits(tree, [edit])
+    assert (tree / "src/click/a.py").read_text() == "x = 1\ny = 3\nx = 1\n"
