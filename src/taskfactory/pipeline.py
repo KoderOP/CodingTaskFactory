@@ -14,7 +14,7 @@ from .mutate import regenerate_tests, run_mutation
 from .package import package
 from .prepare import prepare
 from .propose import prop_fingerprint, propose
-from .similarity import matrix
+from .similarity import THRESHOLD, matrix
 from .state import load_prepare
 from .util import log, now_iso, read_json, write_json
 from .validate import validate_task
@@ -106,11 +106,12 @@ def write_report(rc: RunContext, report: dict[str, Any]) -> None:
     lines += ["", "## Proposal decisions", "", "| candidate | area | decision | reason |",
               "|---|---|---|---|"]
     for c in report["proposals"]:
-        lines.append(f"| {c['id']} | {c['area']} | {c['status']} | {c['reason']} |")
+        status = "selected" if c["status"] == "ok" else c["status"]
+        lines.append(f"| {c['id']} | {c['area']} | {status} | {c['reason']} |")
     lines += ["", "## Similarity check (final tasks)", "",
-              "Score = 0.4·same area + 0.3·Jaccard(files) + 0.3·Jaccard(API tokens); "
-              "near-duplicate at >= 0.6.", "", "| a | b | score | near-duplicate |",
-              "|---|---|---|---|"]
+              ("Score = 0.3·same area + 0.2·J(files) + 0.2·J(API tokens) + 0.3·J(behaviour text); "
+               f"near-duplicate at >= {THRESHOLD}."), "",
+              "| a | b | score | near-duplicate |", "|---|---|---|---|"]
     for row in report["similarity"]:
         lines.append(f"| {row['a']} | {row['b']} | {row['score']} | {row['near_duplicate']} |")
     lines += ["", "## Failures", ""]

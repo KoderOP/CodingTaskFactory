@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,harbor]"
+      - run: ruff check src tools tests
+      - run: pytest -q tests
+
+  validate-one-task:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[harbor]"
+      - name: Prepare (clone click 8.5.1, build base image, check suite is green)
+        run: tf prepare --tag 8.5.1
+      - name: Harbor nop + oracle on one committed task
+        env:
+          TF_HARBOR: harbor
+        run: tf validate click-byte-size-type
+      - name: Check rewards
+        run: |
+          python - <<'PY'
+          import json
+          v = json.load(open("validation/click-byte-size-type/validation.json"))
+          print(v["nop_reward"], v["oracle_reward"])
+          assert v["nop_reward"] == 0.0 and v["oracle_reward"] == 1.0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-logs
+          path: validation/click-byte-size-type

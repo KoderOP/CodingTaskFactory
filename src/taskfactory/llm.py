@@ -61,18 +61,26 @@ def strict_schema(model: type[BaseModel]) -> dict[str, Any]:
 
 
 def extract_json(text: str) -> Any:
-    """Parse JSON from a model reply, tolerating code fences or prose around it."""
+    """Parse JSON from a model reply, tolerating code fences or prose around it.
+
+    A direct parse is tried first: a valid JSON document may itself contain
+    Markdown code fences inside its strings (e.g. examples in instruction_md).
+    """
     text = text.strip()
-    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
-    if fence:
-        text = fence.group(1).strip()
     try:
         return json.loads(text)
     except json.JSONDecodeError:
-        start, end = text.find("{"), text.rfind("}")
-        if start == -1 or end <= start:
-            raise
-        return json.loads(text[start : end + 1])
+        pass
+    if text.startswith("```"):
+        inner = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
+        try:
+            return json.loads(inner)
+        except json.JSONDecodeError:
+            pass
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end <= start:
+        raise json.JSONDecodeError("no JSON object found", text, 0)
+    return json.loads(text[start : end + 1])
 
 
 class LLM:

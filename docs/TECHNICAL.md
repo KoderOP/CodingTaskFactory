@@ -1,0 +1,273 @@
+# Technical notes
+
+## 1. What the system does
+
+`taskfactory` (CLI `tf`) turns a pinned release of
+[pallets/click](https://github.com/pallets/click) into Harbor 0.25 task
+packages. Each package asks a coding agent to implement a new feature or a
+deliberate behaviour change. The pipeline has eight stages, each a separate
+module that can be rerun on its own:
+
+| stage | module | what it does | cached output |
+|---|---|---|---|
+| `tf prepare` | `prepare.py` | clone click, choose the latest stable tag, verify the pins against `uv.lock`, build the base image, run `--collect-only` and the full suite, require green | `.cache/state/{prepare,collected,pass_to_pass,base_results}.json` |
+| `tf mine` | `mine.py` | AST analysis: public exports, classes, methods, `__init__` signatures of Context/Command/Group/Parameter/Option, ParamTypes, decorators, formatting, shell completion, test index | `.cache/state/repo_map.json` |
+| `tf propose` | `propose.py` | LLM proposes N candidates; code validates claims, checks novelty upstream, rejects near-duplicates, then picks diverse tasks | `.cache/state/proposals.json` |
+| `tf build <id>` | `build.py` | LLM writes instruction, solution edits and tests; apply in a scratch git worktree; verify; up to 4 repair loops | `.cache/builds/<id>/` |
+| `tf package <id>` | `package.py` | emit the Harbor folder, then `harbor lint` | `tasks/click-<id>/` |
+| `tf validate <id\|--all>` | `validate.py` | `harbor run` with nop and oracle; copy logs and rewards | `validation/<task>/{nop,oracle}/`, `validation.json` |
+| `tf mutate <id\|--all>` | `mutate.py` | mechanical mutants of the reference patch, run the feature tests, compute kill rate, regenerate tests below 80% | `validation/<task>/mutation.json` |
+| `tf run --count N` | `pipeline.py` | all of the above end to end, with feedback loops | `runs/<ts>/report.{md,json}`, `runs/<ts>/llm/` |
+
+## 2. Design decisions
+
+**Base commit.** click **8.5.1**, `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`.
+`prepare` picks the highest `X.Y.Z` tag and records the full `git rev-parse`
+hash. That hash appears in every `task.toml` (`metadata.base_commit`), in
+every `environment/Dockerfile` (`ARG BASE_COMMIT`), and in the build
+assertion `HEAD == BASE_COMMIT`.
+
+**Environment.** The image is `python:3.12.12-slim-bookworm`, pinned to a
+patch version. On top of it:
+
+- `git`, `patch` and `less` are installed (`less` is needed by click's pager
+  tests).
+- click is fetched shallowly at exactly the base commit, so no later history
+  exists in the image.
+- `flit_core`, `pytest`, `iniconfig`, `pluggy`, `packaging` and `pygments` are
+  pinned to click's `uv.lock`; `prepare` re-checks those pins.
+- click is installed with `pip install --no-build-isolation --no-deps -e /app`.
+- There is a non-root `agent` user (uid 1000) that owns `/app`.
+
+The same Dockerfile is the base image used by `build` and `mutate`. So the
+tests verified during generation run in exactly the environment Harbor later
+uses.
+
+**Verifier.** The verifier runs in a separate container (Harbor's
+recommendation, see HARBOR_NOTES.md), with `artifacts = ["/app/src"]` and no
+network. `tests/test.sh` copies the hidden feature test file into
+`/app/tests/`, so click's `conftest.py` fixtures apply. It then runs click's
+**whole** suite plus the feature tests once. Per-node-ID outcomes are recorded
+by a 30-line pytest plugin (`tf_results.py`, no extra dependency), and
+`grade.py` applies the reward rule:
+
+- any pass_to_pass test not `passed` gives **0.0** (a missing test counts as
+  not passed);
+- all fail_to_pass tests `passed` gives **1.0**;
+- otherwise the reward is passing fail_to_pass divided by total fail_to_pass.
+
+The reward goes to `/logs/verifier/reward.txt`, and the per-test breakdown to
+`/logs/verifier/grading.json`.
+
+**pass_to_pass.** All 2434 tests that pass at the base commit, collected and
+run in the image. Skipped and xfail tests (25) are excluded. click's 31000
+`stress` tests are deselected by click's own `addopts`.
+
+**fail_to_pass.** Never taken from the LLM. `build` runs the new test file
+with the patch applied and takes every collected node ID. It then requires
+that each one passes with the patch and **fails without it**, and that every
+pass_to_pass test still passes with the patch. A test that also passes
+without the patch sends the build back for repair.
+
+**Structured LLM output.** Every LLM response is a pydantic model
+(`schemas.py`): `ProposalBatch`, `BuildOutput` and `TestRegen`.
+
+- The Anthropic backend constrains output with `output_config.format`
+  (a JSON schema generated from the model) and then validates it with
+  pydantic.
+- On a validation error, the error text is sent back and the call is retried
+  (3 attempts).
+- Every prompt, raw response, validation error and token count is written to
+  `runs/<ts>/llm/NNN_<stage>_<key>.json`.
+
+**The solution format is search/replace edits, not raw diffs.** LLM-written
+unified diffs are fragile. Instead `BuildOutput.edits` holds
+`{path, search, replace}` blocks. Code checks that each path is under
+`src/click/` and that each `search` occurs exactly once. `git diff` then
+produces `solution.patch`, so the patch is always well-formed and applies
+with `git apply`.
+
+**Every LLM claim is checked by code:**
+
+- `files_touched` must exist under `src/click`;
+- `click.X` names must not already be exported;
+- novelty terms are searched upstream (see below);
+- test IDs come from pytest, never from the LLM;
+- edits must match exactly once;
+- the instruction is linted for leaks (test names, `test_feature`,
+  `fail_to_pass`, etc.);
+- the packaged task must pass `harbor lint`.
+
+**Novelty check** (`novelty.py`). For each proposal's `novelty_terms`, the
+pipeline runs `git grep -w` over `src/` in every release tag newer than the
+base tag and in `origin/main`. It also searches GitHub PRs of pallets/click,
+using `gh api search/issues` or the public REST API. A hit in source code
+rejects the proposal, as does an open PR whose title contains the term. All
+hits are recorded in `task.toml` under `[metadata.novelty_check]`. At
+generation time 8.5.1 was the newest tag, so `origin/main` (8.6.0 unreleased)
+was the only later ref. The check rejected two candidates:
+
+- `CliRunner.invoke(context_settings=...)`, which is on `main` (8.6.0);
+- `custom_version_option`, which is exported since 8.5.0.
+
+**Mutation testing** (`mutate.py`). Mutants are generated mechanically from
+the reference patch. Only AST nodes on lines the patch adds are mutated, with
+8 operators: flip comparison, swap and/or, negate an if-condition, drop an
+if-branch, drop `not`, alter a user-facing message, off-by-one on integer
+literals, and return `None`.
+
+Up to 12 mutants are sampled per task, round-robin over operators with a
+seeded RNG, so runs are reproducible. A mutant is *killed* when any
+fail_to_pass test stops passing. The patched file is first round-tripped
+through `ast.unparse`, and that baseline must pass. Formatting differences
+can therefore never count as kills. Below an 80% kill rate (or with fewer
+than 5 mutants), `tf run` asks the LLM for stronger tests, sending it the
+surviving mutants. The new tests are re-verified and the task is repackaged
+and re-validated, up to 2 times.
+
+**Feedback loops in `tf run`.** If build verification fails, the specific
+problem goes back to the LLM, up to 4 repair loops. If Harbor validation
+fails (nop ≠ 0.0 or oracle ≠ 1.0), the task goes back to `build` once with
+the rewards as feedback, then is rejected. If mutation scores below 80%, the
+tests are regenerated as above. If a selected task is rejected, spare
+proposals are tried next.
+
+## 3. Variation strategy and similarity check
+
+The proposal prompt asks for features spread across the parts of click named
+in the brief. Selection then takes **one task per feature area first** and
+fills further slots only from areas already used. Each candidate gets a
+fingerprint (`similarity.py`):
+
+```
+similarity = 0.3·same_area + 0.2·J(files touched) + 0.2·J(API-surface tokens)
+           + 0.3·J(behaviour-text tokens)          (J = Jaccard index)
+```
+
+Any candidate scoring ≥ 0.6 against an earlier accepted candidate is
+rejected as a near-duplicate. The pairwise matrix for the final tasks is in
+`runs/<ts>/report.md`. The behaviour-text component catches tasks that
+differ only in wording. In this run, *Duration ParamType* scored 0.72
+against *ByteSize ParamType* and was rejected.
+
+**Known limitation.** The metric is conservative. *Default subcommand*
+scored 0.625 against *command aliases* (same area, same file, overlapping
+vocabulary) and was rejected, although its behaviour differs. I kept the
+threshold because the brief prefers rejecting near-duplicates, and the
+area-diversity rule would not have selected it anyway.
+
+The six final tasks differ in kind:
+
+| task | area | kind | shape of the work |
+|---|---|---|---|
+| click-byte-size-type | param-types | new ParamType | parsing, exact arithmetic, bounds, messages |
+| click-option-conflicts-requires | option-constraints | new option settings | cross-parameter rules over `ParameterSource` |
+| click-option-help-groups | help-formatting | help layout | HelpFormatter section ordering |
+| click-command-aliases | command-groups | group behaviour | resolution precedence, registration conflicts, help listing |
+| click-envvar-file-source | value-sources | new value source | precedence chain, file IO, newline rules |
+| click-complete-deprecated | shell-completion | **behaviour change** | filtering plus an inherited Context setting |
+
+## 4. Models and tools used (AI disclosure)
+
+- **Claude Code**, running Claude **Opus 5.5** (`claude-opus-5-5`) in an
+  interactive VS Code session. It wrote this repository: the pipeline code,
+  templates, unit tests and docs. It also wrote the content of all committed
+  tasks (proposals, instructions, reference implementations and feature
+  tests).
+- **Pipeline LLM backend.** `llm.py` calls the Anthropic Messages API with the
+  model from `TF_MODEL` and the key from `ANTHROPIC_API_KEY`; neither is
+  hard-coded. **No Anthropic API key was available in the environment where
+  the committed tasks were produced.** The pipeline was therefore run with
+  the `replay` backend. The LLM role was played by Claude Code (same model,
+  Opus 5.5), and its answers were recorded in `fixtures/llm/` in exactly the
+  JSON schemas the API backend requests:
+  - `fixtures/llm/propose/candidates.json` holds the proposal batch, including
+    the candidates the filters later rejected;
+  - `fixtures/llm/build/<id>.json` holds the `BuildOutput` for each task.
+    These were authored by implementing each feature in a git worktree of
+    click 8.5.1 and converting the diff into search/replace edits with
+    `tools/export_fixture.py`.
+- **Everything downstream ran for real** on those recorded responses:
+  - pydantic validation;
+  - the novelty search (git and the GitHub API);
+  - the similarity filter;
+  - applying edits in worktrees;
+  - the f2p/p2p verification in Docker;
+  - packaging plus `harbor lint`;
+  - Harbor nop/oracle runs;
+  - mutation testing.
+- **What has not been exercised.** The `anthropic` backend code path has not
+  been run against the live API. It is covered by unit tests with a stubbed
+  client (schema retry and feedback), and its SDK calls were checked against
+  the installed `anthropic` 2.15.0 signatures. `make generate` uses it once a
+  key is provided. Because the replay run made no API calls, the token counts
+  in the run report are 0.
+- **Other tools:**
+  - Harbor 0.25.0 (task format, runner, nop/oracle agents, lint);
+  - Docker 29;
+  - git, `gh`;
+  - pytest 9.0.2 (inside task images);
+  - ruff;
+  - pydantic 2;
+  - tomli-w.
+- No other AI tools were used.
+
+## 5. Reused components
+
+- Harbor's task layout, oracle/nop agents, verifier and lint, used as they
+  are.
+- The `harbor init` template shapes `test.sh`, `solve.sh` and `task.toml`.
+  I replaced its `uvx` runtime installs with pinned in-image dependencies,
+  because Harbor's own lint flags runtime installs in verifiers.
+- click's own test fixtures (`tests/conftest.py`, the `runner` fixture),
+  reused by the feature tests.
+
+## 6. Assumptions
+
+- "Latest stable release" means the highest `X.Y.Z` tag: 8.5.1, released
+  2026-11-09.
+- The agent phase keeps Harbor's default network baseline, because real
+  agents need model API access. "No network at test time" is enforced on the
+  verifier phase.
+- Features that would change `to_info_dict()` of existing core classes are
+  avoided, because click's own tests compare those dicts exactly (so they are
+  pass_to_pass tests).
+- A behaviour change is allowed to change existing default behaviour, as
+  long as all existing click tests still pass. For `complete-deprecated` they
+  do: no existing test covers completion of deprecated items.
+
+## 7. Failure cases and manual fixes (honest list)
+
+During authoring, the following problems were caught by the pipeline's
+checks or by my local pre-checks, and fixed before the fixtures were
+recorded:
+
+| task | what failed | caught by | fix |
+|---|---|---|---|
+| (environment) | 24 pager tests fail at base on slim images | prepare: base suite not green | install `less` in the image |
+| option-conflicts-requires | added `conflicts_with`/`requires` to `Option.to_info_dict`, which broke 6 click info-dict tests | p2p check | dropped the info-dict change from the feature |
+| option-help-groups | one test asserted a trailing newline that `get_help()` does not emit; one test passed without the patch | f2p checks | fixed the assertion; removed the regression-only test |
+| envvar-file-source | text-mode reading turned a lone `\r` into `\n`, contradicting the spec | feature test | open with `newline=""` |
+| complete-deprecated | two regression-guard tests passed without the patch | "must fail without patch" check | removed them |
+
+**Pipeline bug found by the first full run.** The first end-to-end run
+(`runs/20261201T155355Z/`, kept for the record) accepted **4 of 6** tasks.
+`option-help-groups` and `command-aliases` failed in `build` with
+`no schema-valid response`. The cause was `llm.extract_json`: it searched
+for a Markdown code fence *before* trying a plain JSON parse. Both of those
+instructions contain fenced examples inside their JSON strings, so the parser
+picked up the fence contents instead of the JSON document. I fixed it by
+trying a direct parse first (regression test:
+`tests/test_llm.py::test_extract_json_with_fences_inside_strings`) and
+re-ran the whole pipeline. The final run is the other directory in `runs/`.
+Neither the fixtures nor the task contents were changed.
+
+The authoring iterations in the table above happened interactively, before
+the replay fixtures were recorded. The recorded `tf run` therefore shows **0 repair loops**. That
+reflects the fixtures, not the general case. The repair loop, test
+regeneration and failure handling are exercised in `tests/test_build.py`
+with a fake LLM.
+
+**Manual fixes to generated task packages: none.** Every file in `tasks/` is
+written by `tf package` from the build artefacts and templates. The run
+report and `validation/` come from `tf run`, `tf validate` and `tf mutate`.

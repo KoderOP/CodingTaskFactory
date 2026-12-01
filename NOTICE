@@ -1,0 +1,17 @@
+tracii-task-factory
+Copyright (c) 2026 Raghav Arora. Licensed under the MIT License (see LICENSE).
+
+This project builds evaluation tasks from, and its task packages contain
+patches and tests against, third-party software:
+
+Click - https://github.com/pallets/click
+  Copyright 2014 Pallets. Licensed under the BSD 3-Clause License.
+  Task packages pin release 8.5.1 (commit cf19179e8e2fd54c601378cec9e0d21bb12b6fb1).
+  The reference solution patches and feature tests in tasks/*/ modify or
+  extend Click and are distributed under the BSD 3-Clause License, as is
+  Click. Click's source is fetched at build time and is not vendored here.
+
+Harbor - https://pypi.org/project/harbor/ (version 0.25.x)
+  Used as the evaluation framework (task format, nop/oracle agents, runner).
+  Harbor is a dependency and is not redistributed in this repository.
+  See the Harbor project for its license.
