@@ -1,0 +1,95 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..31d1975 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2352,6 +2352,7 @@ class Parameter(ABC):
+         | None = None,
+         deprecated: bool | str = False,
+         help: str | None = None,
++        envvar_file: str | cabc.Sequence[str] | None = None,
+     ) -> None:
+         self.name, self.opts, self.secondary_opts = self._parse_decls(
+             param_decls or (), expose_value
+@@ -2380,6 +2381,9 @@ class Parameter(ABC):
+         self.is_eager = is_eager
+         self.metavar = metavar
+         self.envvar = envvar
++        #: Environment variable(s) holding the path of a file whose contents
++        #: are used as the value when no ``envvar`` value is available.
++        self.envvar_file = envvar_file
+         self._custom_shell_complete = shell_complete
+         self.deprecated = deprecated
+ 
+@@ -2744,6 +2748,52 @@ class Parameter(ABC):
+ 
+         return None
+ 
++    def resolve_envvar_file_value(self, ctx: Context) -> str | None:
++        """Return the contents of the file named by the first non-empty
++        :attr:`envvar_file` environment variable, without one trailing line
++        ending. Empty contents count as no value.
++
++        :meta private:
++        """
++        if not self.envvar_file:
++            return None
++
++        if isinstance(self.envvar_file, str):
++            names = [self.envvar_file]
++        else:
++            names = list(self.envvar_file)
++
++        for name in names:
++            path = os.environ.get(name)
++
++            if not path:
++                continue
++
++            try:
++                with open(path, encoding="utf-8", newline="") as f:
++                    content = f.read()
++            except (OSError, UnicodeDecodeError):
++                if ctx.resilient_parsing:
++                    return None
++
++                raise BadParameter(
++                    _(
++                        "Could not read file {path!r} given by environment"
++                        " variable {name!r}."
++                    ).format(path=path, name=name),
++                    ctx=ctx,
++                    param=self,
++                ) from None
++
++            if content.endswith("\r\n"):
++                content = content[:-2]
++            elif content.endswith("\n"):
++                content = content[:-1]
++
++            return content or None
++
++        return None
++
+     def value_from_envvar(self, ctx: Context) -> str | cabc.Sequence[str] | None:
+         """Process the raw environment variable string for this parameter.
+ 
+@@ -2755,6 +2805,9 @@ class Parameter(ABC):
+         """
+         rv = self.resolve_envvar_value(ctx)
+ 
++        if rv is None:
++            rv = self.resolve_envvar_file_value(ctx)
++
+         if rv is not None and self.nargs != 1:
+             return self.type.split_envvar_value(rv)
+ 
+@@ -3591,6 +3644,9 @@ class Option(Parameter):
+         """
+         rv = self.resolve_envvar_value(ctx)
+ 
++        if rv is None:
++            rv = self.resolve_envvar_file_value(ctx)
++
+         # Absent environment variable or an empty string is interpreted as unset.
+         if rv is None:
+             return None

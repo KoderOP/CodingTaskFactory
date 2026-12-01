@@ -1,0 +1,801 @@
+{
+  "run_id": "20261201T160417Z",
+  "finished_at": "2026-12-01T16:17:21+00:00",
+  "repo": "https://github.com/pallets/click",
+  "tag": "8.5.1",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "count": 6,
+  "accepted": 6,
+  "tasks": [
+    {
+      "task_id": "byte-size-type",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-byte-size-type",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 53,
+      "files_touched": [
+        "src/click/__init__.py",
+        "src/click/types.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 127.5
+    },
+    {
+      "task_id": "option-conflicts-requires",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-option-conflicts-requires",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 23,
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 128.5
+    },
+    {
+      "task_id": "option-help-groups",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-option-help-groups",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 15,
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 125.9
+    },
+    {
+      "task_id": "command-aliases",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-command-aliases",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 24,
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 130.2
+    },
+    {
+      "task_id": "envvar-file-source",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-envvar-file-source",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 28,
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 129.2
+    },
+    {
+      "task_id": "complete-deprecated",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-complete-deprecated",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 13,
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 124.4
+    }
+  ],
+  "proposals": [
+    {
+      "id": "byte-size-type",
+      "area": "param-types",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "option-conflicts-requires",
+      "area": "option-constraints",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "option-help-groups",
+      "area": "help-formatting",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "command-aliases",
+      "area": "command-groups",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "envvar-file-source",
+      "area": "value-sources",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "complete-deprecated",
+      "area": "shell-completion",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "duration-type",
+      "area": "param-types",
+      "status": "rejected",
+      "reason": "near-duplicate of byte-size-type (similarity 0.722)"
+    },
+    {
+      "id": "default-subcommand",
+      "area": "command-groups",
+      "status": "rejected",
+      "reason": "near-duplicate of command-aliases (similarity 0.625)"
+    },
+    {
+      "id": "runner-invoke-context-settings",
+      "area": "testing-utilities",
+      "status": "rejected",
+      "reason": "already exists upstream (see novelty report)"
+    },
+    {
+      "id": "custom-version-callback",
+      "area": "other",
+      "status": "rejected",
+      "reason": "click.custom_version_option is already exported by click"
+    }
+  ],
+  "fingerprints": {
+    "byte-size-type": {
+      "area": "param-types",
+      "files": [
+        "src/click/__init__.py",
+        "src/click/types.py"
+      ],
+      "api_tokens": [
+        "byte",
+        "size",
+        "types"
+      ],
+      "text_tokens": [
+        "accepted",
+        "allowed",
+        "always",
+        "arithmetic",
+        "binary",
+        "bools",
+        "bounds",
+        "byte",
+        "bytes",
+        "case",
+        "checked",
+        "converts",
+        "count",
+        "decimal",
+        "error",
+        "exact",
+        "fractional",
+        "handling",
+        "inclusive",
+        "input",
+        "insensitive",
+        "int",
+        "integer",
+        "ints",
+        "max",
+        "messages",
+        "metavar",
+        "min",
+        "non",
+        "number",
+        "numbers",
+        "optional",
+        "powers",
+        "public",
+        "str",
+        "strings",
+        "such",
+        "syntax",
+        "trailing",
+        "type",
+        "unit",
+        "unknown",
+        "unless",
+        "whole"
+      ]
+    },
+    "option-conflicts-requires": {
+      "area": "option-constraints",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "conflicts",
+        "option",
+        "requires"
+      ],
+      "text_tokens": [
+        "after",
+        "argument",
+        "before",
+        "checked",
+        "completion",
+        "conflict",
+        "conflicts",
+        "count",
+        "declaration",
+        "declare",
+        "default",
+        "defaults",
+        "dependency",
+        "during",
+        "enforced",
+        "error",
+        "errors",
+        "first",
+        "flag",
+        "help",
+        "lists",
+        "map",
+        "means",
+        "messages",
+        "miss",
+        "names",
+        "naming",
+        "option",
+        "options",
+        "order",
+        "other",
+        "parse",
+        "parsing",
+        "primary",
+        "produce",
+        "provided",
+        "raise",
+        "references",
+        "requires",
+        "source",
+        "time",
+        "type",
+        "unaffected",
+        "unknown",
+        "usage",
+        "violation"
+      ]
+    },
+    "option-help-groups": {
+      "area": "help-formatting",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "group",
+        "help",
+        "option"
+      ],
+      "text_tokens": [
+        "appearance",
+        "commands",
+        "declaration",
+        "default",
+        "empty",
+        "error",
+        "first",
+        "get",
+        "group",
+        "groups",
+        "help",
+        "hidden",
+        "last",
+        "merges",
+        "named",
+        "non",
+        "omitted",
+        "one",
+        "option",
+        "options",
+        "order",
+        "ordered",
+        "per",
+        "raises",
+        "renders",
+        "section",
+        "sections",
+        "stays",
+        "still",
+        "string",
+        "under",
+        "ungrouped",
+        "whitespace"
+      ]
+    },
+    "command-aliases": {
+      "area": "command-groups",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "aliases",
+        "command",
+        "get",
+        "group"
+      ],
+      "text_tokens": [
+        "accept",
+        "alias",
+        "aliases",
+        "clashes",
+        "clashing",
+        "command",
+        "commands",
+        "completed",
+        "error",
+        "groups",
+        "help",
+        "info",
+        "invocation",
+        "invoked",
+        "list",
+        "name",
+        "names",
+        "other",
+        "over",
+        "precedence",
+        "raises",
+        "registered",
+        "registration",
+        "reject",
+        "report",
+        "reports",
+        "resolve",
+        "shows",
+        "subcommand",
+        "take",
+        "through",
+        "unchanged",
+        "unknown",
+        "usage"
+      ]
+    },
+    "envvar-file-source": {
+      "area": "value-sources",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "envvar",
+        "file",
+        "parameter",
+        "resolve"
+      ],
+      "text_tokens": [
+        "accept",
+        "after",
+        "auto",
+        "bad",
+        "become",
+        "before",
+        "command",
+        "completion",
+        "contents",
+        "default",
+        "during",
+        "empty",
+        "environment",
+        "envvar",
+        "exact",
+        "exactly",
+        "fall",
+        "file",
+        "files",
+        "first",
+        "flag",
+        "handling",
+        "ignored",
+        "line",
+        "map",
+        "naming",
+        "newline",
+        "non",
+        "one",
+        "parameter",
+        "parameters",
+        "parsing",
+        "precedence",
+        "removed",
+        "set",
+        "source",
+        "splitting",
+        "through",
+        "trailing",
+        "translation",
+        "unreadable",
+        "variable",
+        "whose",
+        "wins"
+      ]
+    },
+    "complete-deprecated": {
+      "area": "shell-completion",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "complete",
+        "context",
+        "deprecated"
+      ],
+      "text_tokens": [
+        "chained",
+        "choice",
+        "complete",
+        "completion",
+        "context",
+        "default",
+        "deprecated",
+        "enabled",
+        "excluded",
+        "flags",
+        "inherited",
+        "inherits",
+        "options",
+        "override",
+        "parent",
+        "setting",
+        "settings",
+        "shell",
+        "siblings",
+        "stops",
+        "subcommand",
+        "subcommands",
+        "suggesting",
+        "unchanged",
+        "unless"
+      ]
+    }
+  },
+  "similarity": [
+    {
+      "a": "byte-size-type",
+      "b": "option-conflicts-requires",
+      "score": 0.021,
+      "near_duplicate": false
+    },
+    {
+      "a": "byte-size-type",
+      "b": "option-help-groups",
+      "score": 0.008,
+      "near_duplicate": false
+    },
+    {
+      "a": "byte-size-type",
+      "b": "command-aliases",
+      "score": 0.008,
+      "near_duplicate": false
+    },
+    {
+      "a": "byte-size-type",
+      "b": "envvar-file-source",
+      "score": 0.014,
+      "near_duplicate": false
+    },
+    {
+      "a": "byte-size-type",
+      "b": "complete-deprecated",
+      "score": 0.004,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-conflicts-requires",
+      "b": "option-help-groups",
+      "score": 0.274,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-conflicts-requires",
+      "b": "command-aliases",
+      "score": 0.224,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-conflicts-requires",
+      "b": "envvar-file-source",
+      "score": 0.242,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-conflicts-requires",
+      "b": "complete-deprecated",
+      "score": 0.213,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-help-groups",
+      "b": "command-aliases",
+      "score": 0.258,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-help-groups",
+      "b": "envvar-file-source",
+      "score": 0.221,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-help-groups",
+      "b": "complete-deprecated",
+      "score": 0.211,
+      "near_duplicate": false
+    },
+    {
+      "a": "command-aliases",
+      "b": "envvar-file-source",
+      "score": 0.216,
+      "near_duplicate": false
+    },
+    {
+      "a": "command-aliases",
+      "b": "complete-deprecated",
+      "score": 0.211,
+      "near_duplicate": false
+    },
+    {
+      "a": "envvar-file-source",
+      "b": "complete-deprecated",
+      "score": 0.209,
+      "near_duplicate": false
+    }
+  ],
+  "llm": {
+    "backend": "replay",
+    "model": "replay",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "calls": 7,
+    "schema_retries": 0
+  },
+  "wall_time_sec": 784.6,
+  "events": [
+    {
+      "time": "2026-12-01T16:04:36+00:00",
+      "stage": "propose",
+      "task": null,
+      "status": "ok",
+      "selected": [
+        "byte-size-type",
+        "option-conflicts-requires",
+        "option-help-groups",
+        "command-aliases",
+        "envvar-file-source",
+        "complete-deprecated"
+      ],
+      "candidates": 10
+    },
+    {
+      "time": "2026-12-01T16:04:48+00:00",
+      "stage": "build",
+      "task": "byte-size-type",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 53
+    },
+    {
+      "time": "2026-12-01T16:04:49+00:00",
+      "stage": "package",
+      "task": "byte-size-type",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-byte-size-type"
+    },
+    {
+      "time": "2026-12-01T16:06:24+00:00",
+      "stage": "validate",
+      "task": "click-byte-size-type",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T16:06:43+00:00",
+      "stage": "mutate",
+      "task": "click-byte-size-type",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    },
+    {
+      "time": "2026-12-01T16:06:56+00:00",
+      "stage": "build",
+      "task": "option-conflicts-requires",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 23
+    },
+    {
+      "time": "2026-12-01T16:06:57+00:00",
+      "stage": "package",
+      "task": "option-conflicts-requires",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-option-conflicts-requires"
+    },
+    {
+      "time": "2026-12-01T16:08:33+00:00",
+      "stage": "validate",
+      "task": "click-option-conflicts-requires",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T16:08:52+00:00",
+      "stage": "mutate",
+      "task": "click-option-conflicts-requires",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    },
+    {
+      "time": "2026-12-01T16:09:04+00:00",
+      "stage": "build",
+      "task": "option-help-groups",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 15
+    },
+    {
+      "time": "2026-12-01T16:09:05+00:00",
+      "stage": "package",
+      "task": "option-help-groups",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-option-help-groups"
+    },
+    {
+      "time": "2026-12-01T16:10:40+00:00",
+      "stage": "validate",
+      "task": "click-option-help-groups",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T16:10:57+00:00",
+      "stage": "mutate",
+      "task": "click-option-help-groups",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    },
+    {
+      "time": "2026-12-01T16:11:11+00:00",
+      "stage": "build",
+      "task": "command-aliases",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 24
+    },
+    {
+      "time": "2026-12-01T16:11:12+00:00",
+      "stage": "package",
+      "task": "command-aliases",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-command-aliases"
+    },
+    {
+      "time": "2026-12-01T16:12:47+00:00",
+      "stage": "validate",
+      "task": "click-command-aliases",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T16:13:08+00:00",
+      "stage": "mutate",
+      "task": "click-command-aliases",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    },
+    {
+      "time": "2026-12-01T16:13:21+00:00",
+      "stage": "build",
+      "task": "envvar-file-source",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 28
+    },
+    {
+      "time": "2026-12-01T16:13:23+00:00",
+      "stage": "package",
+      "task": "envvar-file-source",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-envvar-file-source"
+    },
+    {
+      "time": "2026-12-01T16:14:58+00:00",
+      "stage": "validate",
+      "task": "click-envvar-file-source",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T16:15:17+00:00",
+      "stage": "mutate",
+      "task": "click-envvar-file-source",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    },
+    {
+      "time": "2026-12-01T16:15:29+00:00",
+      "stage": "build",
+      "task": "complete-deprecated",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 13
+    },
+    {
+      "time": "2026-12-01T16:15:30+00:00",
+      "stage": "package",
+      "task": "complete-deprecated",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-complete-deprecated"
+    },
+    {
+      "time": "2026-12-01T16:17:04+00:00",
+      "stage": "validate",
+      "task": "click-complete-deprecated",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T16:17:21+00:00",
+      "stage": "mutate",
+      "task": "click-complete-deprecated",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    }
+  ]
+}

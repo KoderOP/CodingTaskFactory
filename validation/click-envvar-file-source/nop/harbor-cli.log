@@ -1,0 +1,27 @@
+$ /workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-envvar-file-source -a nop -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/nop --no-delete -y -q
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:42 0:00:00
+
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 42s
+Results written to 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/nop/20
+26-12-01__16-13-24/result.json
+Inspect results by running `harbor view 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/nop`
+Share results by running `harbor upload 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/nop/20
+26-12-01__16-13-24`
+

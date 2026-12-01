@@ -1,0 +1,25 @@
+{
+  "reward": 0.0,
+  "fail_to_pass_total": 15,
+  "fail_to_pass_passed": 0,
+  "fail_to_pass_failing": [
+    "tests/test_feature_help_groups.py::test_arguments_section_unaffected",
+    "tests/test_feature_help_groups.py::test_attribute_default_and_value",
+    "tests/test_feature_help_groups.py::test_commands_section_comes_last_for_groups",
+    "tests/test_feature_help_groups.py::test_decorator_passes_help_group",
+    "tests/test_feature_help_groups.py::test_group_named_options_merges_into_default",
+    "tests/test_feature_help_groups.py::test_group_order_is_first_appearance",
+    "tests/test_feature_help_groups.py::test_group_title_used_verbatim",
+    "tests/test_feature_help_groups.py::test_grouped_sections_after_options",
+    "tests/test_feature_help_groups.py::test_help_option_stays_in_default_section",
+    "tests/test_feature_help_groups.py::test_hidden_options_are_not_listed",
+    "tests/test_feature_help_groups.py::test_invalid_help_group[   ]",
+    "tests/test_feature_help_groups.py::test_invalid_help_group[3]",
+    "tests/test_feature_help_groups.py::test_invalid_help_group[]",
+    "tests/test_feature_help_groups.py::test_no_default_section_when_everything_is_grouped",
+    "tests/test_feature_help_groups.py::test_parsing_is_unaffected"
+  ],
+  "pass_to_pass_total": 2434,
+  "pass_to_pass_failed": 0,
+  "pass_to_pass_failing": []
+}

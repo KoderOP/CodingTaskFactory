@@ -1,0 +1,31 @@
+{
+  "task": "click-envvar-file-source",
+  "validated_at": "2026-12-01T16:14:58+00:00",
+  "nop_reward": 0.0,
+  "oracle_reward": 1.0,
+  "passed": true,
+  "runs": {
+    "nop": {
+      "agent": "nop",
+      "command": "/workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-envvar-file-source -a nop -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/nop --no-delete -y -q",
+      "exit_code": 0,
+      "reward": 0.0,
+      "expected": 0.0,
+      "status": "ok",
+      "exception": null,
+      "wall_time_sec": 48.3,
+      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/nop/2026-12-01__16-13-24/click-envvar-file-source__2ztCmeS"
+    },
+    "oracle": {
+      "agent": "oracle",
+      "command": "/workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-envvar-file-source -a oracle -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/oracle --no-delete -y -q",
+      "exit_code": 0,
+      "reward": 1.0,
+      "expected": 1.0,
+      "status": "ok",
+      "exception": null,
+      "wall_time_sec": 47.3,
+      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/oracle/2026-12-01__16-14-12/click-envvar-file-source__GiQaTCj"
+    }
+  }
+}

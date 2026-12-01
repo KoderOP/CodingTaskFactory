@@ -1,0 +1,115 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..a1e8480 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -60,6 +60,23 @@ V = t.TypeVar("V")
+ _HELP_OPTION_STORAGE_NAME = "_click_default_help"
+ 
+ 
++def _name_list(value: str | cabc.Sequence[str] | None) -> list[str]:
++    """Normalize a ``conflicts_with`` / ``requires`` value to a list of names."""
++    if value is None:
++        return []
++    if isinstance(value, str):
++        return [value]
++    return list(value)
++
++
++def _primary_flag(option: Option) -> str:
++    """The first declared long flag of an option, else its first flag."""
++    for opt in option.opts:
++        if opt.startswith("--"):
++            return opt
++    return option.opts[0]
++
++
+ def _complete_visible_commands(
+     ctx: Context, incomplete: str
+ ) -> cabc.Iterator[tuple[str, Command]]:
+@@ -1384,6 +1401,8 @@ class Command:
+             if value is UNSET:
+                 ctx.params[name] = None
+ 
++        self._check_option_constraints(ctx)
++
+         if args and not ctx.allow_extra_args and not ctx.resilient_parsing:
+             ctx.fail(
+                 ngettext(
+@@ -1397,6 +1416,59 @@ class Command:
+         ctx._opt_prefixes.update(parser._opt_prefixes)
+         return args
+ 
++    def _check_option_constraints(self, ctx: Context) -> None:
++        """Enforce the ``conflicts_with`` and ``requires`` settings of this
++        command's options, in declaration order.
++        """
++        options: dict[str, Option] = {}
++
++        for param in self.get_params(ctx):
++            if isinstance(param, Option) and param.name:
++                options.setdefault(param.name, param)
++
++        for option in options.values():
++            for setting in ("conflicts_with", "requires"):
++                for name in getattr(option, setting, ()):
++                    if name == option.name or name not in options:
++                        raise TypeError(
++                            f"Option {_primary_flag(option)!r} refers to unknown"
++                            f" option {name!r} in {setting!r}."
++                        )
++
++        if ctx.resilient_parsing:
++            return
++
++        def provided(name: str) -> bool:
++            source = ctx.get_parameter_source(name)
++            return source is not None and source < ParameterSource.DEFAULT_MAP
++
++        for option in options.values():
++            if not provided(option.name):  # type: ignore[arg-type]
++                continue
++
++            for name in getattr(option, "conflicts_with", ()):
++                if provided(name):
++                    raise UsageError(
++                        _(
++                            "Option {option!r} cannot be used together with"
++                            " option {other!r}."
++                        ).format(
++                            option=_primary_flag(option),
++                            other=_primary_flag(options[name]),
++                        ),
++                        ctx=ctx,
++                    )
++
++            for name in getattr(option, "requires", ()):
++                if not provided(name):
++                    raise UsageError(
++                        _("Option {option!r} requires option {other!r}.").format(
++                            option=_primary_flag(option),
++                            other=_primary_flag(options[name]),
++                        ),
++                        ctx=ctx,
++                    )
++
+     def invoke(self, ctx: Context) -> t.Any:
+         """Given a context, this invokes the attached callback (if it exists)
+         in the right way.
+@@ -2999,6 +3071,8 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        conflicts_with: str | cabc.Sequence[str] | None = None,
++        requires: str | cabc.Sequence[str] | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3053,6 +3127,8 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.conflicts_with: list[str] = _name_list(conflicts_with)
++        self.requires: list[str] = _name_list(requires)
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)

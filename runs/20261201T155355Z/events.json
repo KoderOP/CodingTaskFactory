@@ -1,0 +1,141 @@
+[
+  {
+    "time": "2026-12-01T15:54:14+00:00",
+    "stage": "propose",
+    "task": null,
+    "status": "ok",
+    "selected": [
+      "byte-size-type",
+      "option-conflicts-requires",
+      "option-help-groups",
+      "command-aliases",
+      "envvar-file-source",
+      "complete-deprecated"
+    ],
+    "candidates": 10
+  },
+  {
+    "time": "2026-12-01T15:54:27+00:00",
+    "stage": "build",
+    "task": "byte-size-type",
+    "status": "ok",
+    "repair_loops": 0,
+    "f2p": 53
+  },
+  {
+    "time": "2026-12-01T15:54:28+00:00",
+    "stage": "package",
+    "task": "byte-size-type",
+    "status": "ok",
+    "path": "/workspaces/CodingTaskFactory/tasks/click-byte-size-type"
+  },
+  {
+    "time": "2026-12-01T15:56:03+00:00",
+    "stage": "validate",
+    "task": "click-byte-size-type",
+    "status": "ok",
+    "nop": 0.0,
+    "oracle": 1.0
+  },
+  {
+    "time": "2026-12-01T15:56:23+00:00",
+    "stage": "mutate",
+    "task": "click-byte-size-type",
+    "status": "ok",
+    "kill_rate": 1.0,
+    "total": 12
+  },
+  {
+    "time": "2026-12-01T15:56:42+00:00",
+    "stage": "build",
+    "task": "option-conflicts-requires",
+    "status": "ok",
+    "repair_loops": 0,
+    "f2p": 23
+  },
+  {
+    "time": "2026-12-01T15:56:43+00:00",
+    "stage": "package",
+    "task": "option-conflicts-requires",
+    "status": "ok",
+    "path": "/workspaces/CodingTaskFactory/tasks/click-option-conflicts-requires"
+  },
+  {
+    "time": "2026-12-01T15:58:19+00:00",
+    "stage": "validate",
+    "task": "click-option-conflicts-requires",
+    "status": "ok",
+    "nop": 0.0,
+    "oracle": 1.0
+  },
+  {
+    "time": "2026-12-01T15:58:55+00:00",
+    "stage": "mutate",
+    "task": "click-option-conflicts-requires",
+    "status": "ok",
+    "kill_rate": 1.0,
+    "total": 12
+  },
+  {
+    "time": "2026-12-01T15:59:15+00:00",
+    "stage": "build",
+    "task": "envvar-file-source",
+    "status": "ok",
+    "repair_loops": 0,
+    "f2p": 28
+  },
+  {
+    "time": "2026-12-01T15:59:17+00:00",
+    "stage": "package",
+    "task": "envvar-file-source",
+    "status": "ok",
+    "path": "/workspaces/CodingTaskFactory/tasks/click-envvar-file-source"
+  },
+  {
+    "time": "2026-12-01T16:01:41+00:00",
+    "stage": "validate",
+    "task": "click-envvar-file-source",
+    "status": "ok",
+    "nop": 0.0,
+    "oracle": 1.0
+  },
+  {
+    "time": "2026-12-01T16:02:00+00:00",
+    "stage": "mutate",
+    "task": "click-envvar-file-source",
+    "status": "ok",
+    "kill_rate": 1.0,
+    "total": 12
+  },
+  {
+    "time": "2026-12-01T16:02:12+00:00",
+    "stage": "build",
+    "task": "complete-deprecated",
+    "status": "ok",
+    "repair_loops": 0,
+    "f2p": 13
+  },
+  {
+    "time": "2026-12-01T16:02:14+00:00",
+    "stage": "package",
+    "task": "complete-deprecated",
+    "status": "ok",
+    "path": "/workspaces/CodingTaskFactory/tasks/click-complete-deprecated"
+  },
+  {
+    "time": "2026-12-01T16:03:48+00:00",
+    "stage": "validate",
+    "task": "click-complete-deprecated",
+    "status": "ok",
+    "nop": 0.0,
+    "oracle": 1.0
+  },
+  {
+    "time": "2026-12-01T16:04:05+00:00",
+    "stage": "mutate",
+    "task": "click-complete-deprecated",
+    "status": "ok",
+    "kill_rate": 1.0,
+    "total": 12
+  }
+]

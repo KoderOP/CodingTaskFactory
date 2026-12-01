@@ -1,0 +1,52 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..54215e5 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -75,8 +75,13 @@ def _complete_visible_commands(
+         if name.startswith(incomplete):
+             command = multi.get_command(ctx, name)
+ 
+-            if command is not None and not command.hidden:
+-                yield name, command
++            if command is None or command.hidden:
++                continue
++
++            if command.deprecated and not ctx.complete_deprecated:
++                continue
++
++            yield name, command
+ 
+ 
+ def _check_nested_chain(
+@@ -360,6 +365,7 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        complete_deprecated: bool | None = None,
+     ) -> None:
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+@@ -504,6 +510,15 @@ class Context:
+         if show_default is None and parent is not None:
+             show_default = parent.show_default
+ 
++        if complete_deprecated is None:
++            complete_deprecated = (
++                parent.complete_deprecated if parent is not None else False
++            )
++
++        #: Whether shell completion suggests deprecated commands and
++        #: options. Inherited from the parent context, ``False`` by default.
++        self.complete_deprecated: bool = complete_deprecated
++
+         #: Show option default values when formatting help text.
+         self.show_default = show_default
+ 
+@@ -1434,6 +1449,7 @@ class Command:
+                 if (
+                     not isinstance(param, Option)
+                     or param.hidden
++                    or (param.deprecated and not ctx.complete_deprecated)
+                     or (
+                         not param.multiple
+                         and ctx.get_parameter_source(param.name)

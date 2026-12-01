@@ -1,0 +1,571 @@
+{
+  "run_id": "20261201T155355Z",
+  "finished_at": "2026-12-01T16:04:05+00:00",
+  "repo": "https://github.com/pallets/click",
+  "tag": "8.5.1",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "count": 6,
+  "accepted": 4,
+  "tasks": [
+    {
+      "task_id": "byte-size-type",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-byte-size-type",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 53,
+      "files_touched": [
+        "src/click/__init__.py",
+        "src/click/types.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 129.0
+    },
+    {
+      "task_id": "option-conflicts-requires",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-option-conflicts-requires",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 23,
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 151.4
+    },
+    {
+      "task_id": "option-help-groups",
+      "status": "failed",
+      "failures": [
+        "LLMError: build/option-help-groups: no schema-valid response: Expecting value: line 1 column 1 (char 0)"
+      ],
+      "traceback": "Traceback (most recent call last):\n  File \"/workspaces/CodingTaskFactory/src/taskfactory/pipeline.py\", line 30, in process_task\n    b = build(rc, task_id)\n  File \"/workspaces/CodingTaskFactory/src/taskfactory/build.py\", line 204, in build\n    out = llm.structured(\"build\", task_id, build_prompt(p, prop), BuildOutput)\n  File \"/workspaces/CodingTaskFactory/src/taskfactory/llm.py\", line 146, in structured\n    raise LLMError(f\"{stage}/{key}: no schema-valid response: {last_error}\")\ntaskfactory.llm.LLMError: build/option-help-groups: no schema-valid response: Expecting value: line 1 column 1 (char 0)\n",
+      "wall_time_sec": 0.0
+    },
+    {
+      "task_id": "command-aliases",
+      "status": "failed",
+      "failures": [
+        "LLMError: build/command-aliases: no schema-valid response: Expecting value: line 1 column 1 (char 0)"
+      ],
+      "traceback": "Traceback (most recent call last):\n  File \"/workspaces/CodingTaskFactory/src/taskfactory/pipeline.py\", line 30, in process_task\n    b = build(rc, task_id)\n  File \"/workspaces/CodingTaskFactory/src/taskfactory/build.py\", line 204, in build\n    out = llm.structured(\"build\", task_id, build_prompt(p, prop), BuildOutput)\n  File \"/workspaces/CodingTaskFactory/src/taskfactory/llm.py\", line 146, in structured\n    raise LLMError(f\"{stage}/{key}: no schema-valid response: {last_error}\")\ntaskfactory.llm.LLMError: build/command-aliases: no schema-valid response: Expecting value: line 1 column 1 (char 0)\n",
+      "wall_time_sec": 0.0
+    },
+    {
+      "task_id": "envvar-file-source",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-envvar-file-source",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 28,
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 185.2
+    },
+    {
+      "task_id": "complete-deprecated",
+      "status": "accepted",
+      "failures": [],
+      "task_dir": "tasks/click-complete-deprecated",
+      "repair_loops": 0,
+      "test_regenerations": 0,
+      "fail_to_pass": 13,
+      "files_touched": [
+        "src/click/core.py"
+      ],
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "validation_passed": true,
+      "mutation_kill_rate": 1.0,
+      "mutants": 12,
+      "mutation_passed": true,
+      "wall_time_sec": 125.3
+    }
+  ],
+  "proposals": [
+    {
+      "id": "byte-size-type",
+      "area": "param-types",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "option-conflicts-requires",
+      "area": "option-constraints",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "option-help-groups",
+      "area": "help-formatting",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "command-aliases",
+      "area": "command-groups",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "envvar-file-source",
+      "area": "value-sources",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "complete-deprecated",
+      "area": "shell-completion",
+      "status": "ok",
+      "reason": ""
+    },
+    {
+      "id": "duration-type",
+      "area": "param-types",
+      "status": "rejected",
+      "reason": "near-duplicate of byte-size-type (similarity 0.722)"
+    },
+    {
+      "id": "default-subcommand",
+      "area": "command-groups",
+      "status": "rejected",
+      "reason": "near-duplicate of command-aliases (similarity 0.625)"
+    },
+    {
+      "id": "runner-invoke-context-settings",
+      "area": "testing-utilities",
+      "status": "rejected",
+      "reason": "already exists upstream (see novelty report)"
+    },
+    {
+      "id": "custom-version-callback",
+      "area": "other",
+      "status": "rejected",
+      "reason": "click.custom_version_option is already exported by click"
+    }
+  ],
+  "fingerprints": {
+    "byte-size-type": {
+      "area": "param-types",
+      "files": [
+        "src/click/__init__.py",
+        "src/click/types.py"
+      ],
+      "api_tokens": [
+        "byte",
+        "size",
+        "types"
+      ],
+      "text_tokens": [
+        "accepted",
+        "allowed",
+        "always",
+        "arithmetic",
+        "binary",
+        "bools",
+        "bounds",
+        "byte",
+        "bytes",
+        "case",
+        "checked",
+        "converts",
+        "count",
+        "decimal",
+        "error",
+        "exact",
+        "fractional",
+        "handling",
+        "inclusive",
+        "input",
+        "insensitive",
+        "int",
+        "integer",
+        "ints",
+        "max",
+        "messages",
+        "metavar",
+        "min",
+        "non",
+        "number",
+        "numbers",
+        "optional",
+        "powers",
+        "public",
+        "str",
+        "strings",
+        "such",
+        "syntax",
+        "trailing",
+        "type",
+        "unit",
+        "unknown",
+        "unless",
+        "whole"
+      ]
+    },
+    "option-conflicts-requires": {
+      "area": "option-constraints",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "conflicts",
+        "option",
+        "requires"
+      ],
+      "text_tokens": [
+        "after",
+        "argument",
+        "before",
+        "checked",
+        "completion",
+        "conflict",
+        "conflicts",
+        "count",
+        "declaration",
+        "declare",
+        "default",
+        "defaults",
+        "dependency",
+        "during",
+        "enforced",
+        "error",
+        "errors",
+        "first",
+        "flag",
+        "help",
+        "lists",
+        "map",
+        "means",
+        "messages",
+        "miss",
+        "names",
+        "naming",
+        "option",
+        "options",
+        "order",
+        "other",
+        "parse",
+        "parsing",
+        "primary",
+        "produce",
+        "provided",
+        "raise",
+        "references",
+        "requires",
+        "source",
+        "time",
+        "type",
+        "unaffected",
+        "unknown",
+        "usage",
+        "violation"
+      ]
+    },
+    "envvar-file-source": {
+      "area": "value-sources",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "envvar",
+        "file",
+        "parameter",
+        "resolve"
+      ],
+      "text_tokens": [
+        "accept",
+        "after",
+        "auto",
+        "bad",
+        "become",
+        "before",
+        "command",
+        "completion",
+        "contents",
+        "default",
+        "during",
+        "empty",
+        "environment",
+        "envvar",
+        "exact",
+        "exactly",
+        "fall",
+        "file",
+        "files",
+        "first",
+        "flag",
+        "handling",
+        "ignored",
+        "line",
+        "map",
+        "naming",
+        "newline",
+        "non",
+        "one",
+        "parameter",
+        "parameters",
+        "parsing",
+        "precedence",
+        "removed",
+        "set",
+        "source",
+        "splitting",
+        "through",
+        "trailing",
+        "translation",
+        "unreadable",
+        "variable",
+        "whose",
+        "wins"
+      ]
+    },
+    "complete-deprecated": {
+      "area": "shell-completion",
+      "files": [
+        "src/click/core.py"
+      ],
+      "api_tokens": [
+        "complete",
+        "context",
+        "deprecated"
+      ],
+      "text_tokens": [
+        "chained",
+        "choice",
+        "complete",
+        "completion",
+        "context",
+        "default",
+        "deprecated",
+        "enabled",
+        "excluded",
+        "flags",
+        "inherited",
+        "inherits",
+        "options",
+        "override",
+        "parent",
+        "setting",
+        "settings",
+        "shell",
+        "siblings",
+        "stops",
+        "subcommand",
+        "subcommands",
+        "suggesting",
+        "unchanged",
+        "unless"
+      ]
+    }
+  },
+  "similarity": [
+    {
+      "a": "byte-size-type",
+      "b": "option-conflicts-requires",
+      "score": 0.021,
+      "near_duplicate": false
+    },
+    {
+      "a": "byte-size-type",
+      "b": "envvar-file-source",
+      "score": 0.014,
+      "near_duplicate": false
+    },
+    {
+      "a": "byte-size-type",
+      "b": "complete-deprecated",
+      "score": 0.004,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-conflicts-requires",
+      "b": "envvar-file-source",
+      "score": 0.242,
+      "near_duplicate": false
+    },
+    {
+      "a": "option-conflicts-requires",
+      "b": "complete-deprecated",
+      "score": 0.213,
+      "near_duplicate": false
+    },
+    {
+      "a": "envvar-file-source",
+      "b": "complete-deprecated",
+      "score": 0.209,
+      "near_duplicate": false
+    }
+  ],
+  "llm": {
+    "backend": "replay",
+    "model": "replay",
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "calls": 7,
+    "schema_retries": 2
+  },
+  "wall_time_sec": 609.9,
+  "events": [
+    {
+      "time": "2026-12-01T15:54:14+00:00",
+      "stage": "propose",
+      "task": null,
+      "status": "ok",
+      "selected": [
+        "byte-size-type",
+        "option-conflicts-requires",
+        "option-help-groups",
+        "command-aliases",
+        "envvar-file-source",
+        "complete-deprecated"
+      ],
+      "candidates": 10
+    },
+    {
+      "time": "2026-12-01T15:54:27+00:00",
+      "stage": "build",
+      "task": "byte-size-type",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 53
+    },
+    {
+      "time": "2026-12-01T15:54:28+00:00",
+      "stage": "package",
+      "task": "byte-size-type",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-byte-size-type"
+    },
+    {
+      "time": "2026-12-01T15:56:03+00:00",
+      "stage": "validate",
+      "task": "click-byte-size-type",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T15:56:23+00:00",
+      "stage": "mutate",
+      "task": "click-byte-size-type",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    },
+    {
+      "time": "2026-12-01T15:56:42+00:00",
+      "stage": "build",
+      "task": "option-conflicts-requires",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 23
+    },
+    {
+      "time": "2026-12-01T15:56:43+00:00",
+      "stage": "package",
+      "task": "option-conflicts-requires",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-option-conflicts-requires"
+    },
+    {
+      "time": "2026-12-01T15:58:19+00:00",
+      "stage": "validate",
+      "task": "click-option-conflicts-requires",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T15:58:55+00:00",
+      "stage": "mutate",
+      "task": "click-option-conflicts-requires",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    },
+    {
+      "time": "2026-12-01T15:59:15+00:00",
+      "stage": "build",
+      "task": "envvar-file-source",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 28
+    },
+    {
+      "time": "2026-12-01T15:59:17+00:00",
+      "stage": "package",
+      "task": "envvar-file-source",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-envvar-file-source"
+    },
+    {
+      "time": "2026-12-01T16:01:41+00:00",
+      "stage": "validate",
+      "task": "click-envvar-file-source",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T16:02:00+00:00",
+      "stage": "mutate",
+      "task": "click-envvar-file-source",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    },
+    {
+      "time": "2026-12-01T16:02:12+00:00",
+      "stage": "build",
+      "task": "complete-deprecated",
+      "status": "ok",
+      "repair_loops": 0,
+      "f2p": 13
+    },
+    {
+      "time": "2026-12-01T16:02:14+00:00",
+      "stage": "package",
+      "task": "complete-deprecated",
+      "status": "ok",
+      "path": "/workspaces/CodingTaskFactory/tasks/click-complete-deprecated"
+    },
+    {
+      "time": "2026-12-01T16:03:48+00:00",
+      "stage": "validate",
+      "task": "click-complete-deprecated",
+      "status": "ok",
+      "nop": 0.0,
+      "oracle": 1.0
+    },
+    {
+      "time": "2026-12-01T16:04:05+00:00",
+      "stage": "mutate",
+      "task": "click-complete-deprecated",
+      "status": "ok",
+      "kill_rate": 1.0,
+      "total": 12
+    }
+  ]
+}

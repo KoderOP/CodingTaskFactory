@@ -1,0 +1,113 @@
+schema_version = "1.4"
+artifacts = [
+    "/app/src",
+]
+
+[task]
+name = "tracii/click-complete-deprecated"
+version = "1.0.0"
+description = "Hide deprecated commands and options from shell completion"
+authors = [
+    { name = "tracii-task-factory" },
+]
+keywords = [
+    "click",
+    "python",
+    "behaviour-change",
+    "shell-completion",
+]
+
+[metadata]
+repo_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+base_tag = "8.5.1"
+license = "BSD-3-Clause"
+difficulty = "easy"
+category = "behaviour-change"
+feature_area = "shell-completion"
+tags = [
+    "click",
+    "shell-completion",
+    "behaviour-change",
+]
+author_name = "tracii-task-factory"
+author_email = "unknown"
+expert_time_estimate_min = 20.0
+junior_time_estimate_min = 60.0
+public_api = [
+    "click.Context(complete_deprecated=...)",
+    "Context.complete_deprecated",
+]
+files_touched = [
+    "src/click/core.py",
+]
+fail_to_pass_count = 13
+pass_to_pass_count = 2434
+repair_loops = 0
+max_repair_loops = 4
+packaged_at = "2026-12-01T16:15:29+00:00"
+
+[metadata.fingerprint]
+area = "shell-completion"
+files = [
+    "src/click/core.py",
+]
+api_tokens = [
+    "complete",
+    "context",
+    "deprecated",
+]
+text_tokens = [
+    "chained",
+    "choice",
+    "complete",
+    "completion",
+    "context",
+    "default",
+    "deprecated",
+    "enabled",
+    "excluded",
+    "flags",
+    "inherited",
+    "inherits",
+    "options",
+    "override",
+    "parent",
+    "setting",
+    "settings",
+    "shell",
+    "siblings",
+    "stops",
+    "subcommand",
+    "subcommands",
+    "suggesting",
+    "unchanged",
+    "unless",
+]
+
+[metadata.novelty_check]
+novel = true
+checked_at = "2026-12-01T16:04:28+00:00"
+refs_searched = [
+    "origin/main",
+]
+argument = "Completion filters only hidden items at the base commit and on main; no setting of this name exists."
+
+[metadata.novelty_check.terms.complete_deprecated]
+source_hits = 0
+pr_hits = []
+blocking_open_prs = 0
+
+[verifier]
+timeout_sec = 900.0
+environment_mode = "separate"
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 3600.0
+user = "agent"
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 1
+memory_mb = 2048

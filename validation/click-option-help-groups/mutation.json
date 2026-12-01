@@ -1,0 +1,133 @@
+{
+  "task": "click-option-help-groups",
+  "mutated_at": "2026-12-01T16:10:57+00:00",
+  "candidates": 17,
+  "mutants": [
+    {
+      "id": "M01",
+      "operator": "change_message",
+      "file": "src/click/core.py",
+      "line": 3079,
+      "description": "alter string \"'help_group' must be a non-empty string.\"",
+      "index": 8825,
+      "killed": true,
+      "failing_tests": 3
+    },
+    {
+      "id": "M02",
+      "operator": "drop_branch",
+      "file": "src/click/core.py",
+      "line": 3076,
+      "description": "replace if-body with pass",
+      "index": 1396,
+      "killed": true,
+      "failing_tests": 3
+    },
+    {
+      "id": "M03",
+      "operator": "drop_not",
+      "file": "src/click/core.py",
+      "line": 3077,
+      "description": "remove `not`",
+      "index": 8822,
+      "killed": true,
+      "failing_tests": 13
+    },
+    {
+      "id": "M04",
+      "operator": "flip_compare",
+      "file": "src/click/core.py",
+      "line": 1313,
+      "description": "Eq -> NotEq",
+      "index": 7369,
+      "killed": true,
+      "failing_tests": 9
+    },
+    {
+      "id": "M05",
+      "operator": "negate_if",
+      "file": "src/click/core.py",
+      "line": 1308,
+      "description": "negate if-condition",
+      "index": 2428,
+      "killed": true,
+      "failing_tests": 9
+    },
+    {
+      "id": "M06",
+      "operator": "swap_boolop",
+      "file": "src/click/core.py",
+      "line": 1313,
+      "description": "and <-> or",
+      "index": 4712,
+      "killed": true,
+      "failing_tests": 5
+    },
+    {
+      "id": "M07",
+      "operator": "drop_branch",
+      "file": "src/click/core.py",
+      "line": 1308,
+      "description": "replace if-body with pass",
+      "index": 2428,
+      "killed": true,
+      "failing_tests": 1
+    },
+    {
+      "id": "M08",
+      "operator": "drop_not",
+      "file": "src/click/core.py",
+      "line": 3077,
+      "description": "remove `not`",
+      "index": 8823,
+      "killed": true,
+      "failing_tests": 14
+    },
+    {
+      "id": "M09",
+      "operator": "flip_compare",
+      "file": "src/click/core.py",
+      "line": 1313,
+      "description": "Is -> IsNot",
+      "index": 7368,
+      "killed": true,
+      "failing_tests": 9
+    },
+    {
+      "id": "M10",
+      "operator": "negate_if",
+      "file": "src/click/core.py",
+      "line": 1313,
+      "description": "negate if-condition",
+      "index": 2430,
+      "killed": true,
+      "failing_tests": 9
+    },
+    {
+      "id": "M11",
+      "operator": "swap_boolop",
+      "file": "src/click/core.py",
+      "line": 1308,
+      "description": "and <-> or",
+      "index": 4708,
+      "killed": true,
+      "failing_tests": 1
+    },
+    {
+      "id": "M12",
+      "operator": "drop_branch",
+      "file": "src/click/core.py",
+      "line": 1313,
+      "description": "replace if-body with pass",
+      "index": 2430,
+      "killed": true,
+      "failing_tests": 5
+    }
+  ],
+  "killed": 12,
+  "total": 12,
+  "kill_rate": 1.0,
+  "threshold": 0.8,
+  "enough_mutants": true,
+  "passed": true
+}

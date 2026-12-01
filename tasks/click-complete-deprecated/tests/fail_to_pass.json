@@ -1,0 +1,15 @@
+[
+  "tests/test_feature_complete_deprecated.py::test_chained_siblings_exclude_deprecated",
+  "tests/test_feature_complete_deprecated.py::test_context_attribute_defaults",
+  "tests/test_feature_complete_deprecated.py::test_deprecated_commands_not_suggested",
+  "tests/test_feature_complete_deprecated.py::test_deprecated_options_not_suggested",
+  "tests/test_feature_complete_deprecated.py::test_deprecated_subcommand_option_not_suggested",
+  "tests/test_feature_complete_deprecated.py::test_exact_prefix_of_deprecated_command_gives_nothing",
+  "tests/test_feature_complete_deprecated.py::test_hidden_still_excluded_when_opted_in",
+  "tests/test_feature_complete_deprecated.py::test_opt_in_inherited_by_subcontexts",
+  "tests/test_feature_complete_deprecated.py::test_opt_in_via_context_settings",
+  "tests/test_feature_complete_deprecated.py::test_opt_in_via_ctx_args",
+  "tests/test_feature_complete_deprecated.py::test_option_deprecated_values[True]",
+  "tests/test_feature_complete_deprecated.py::test_option_deprecated_values[use --new]",
+  "tests/test_feature_complete_deprecated.py::test_subcommand_can_override_parent"
+]

@@ -1,0 +1,31 @@
+{
+  "task": "click-complete-deprecated",
+  "validated_at": "2026-12-01T16:17:04+00:00",
+  "nop_reward": 0.0,
+  "oracle_reward": 1.0,
+  "passed": true,
+  "runs": {
+    "nop": {
+      "agent": "nop",
+      "command": "/workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-complete-deprecated -a nop -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-complete-deprecated/nop --no-delete -y -q",
+      "exit_code": 0,
+      "reward": 0.0,
+      "expected": 0.0,
+      "status": "ok",
+      "exception": null,
+      "wall_time_sec": 46.9,
+      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-complete-deprecated/nop/2026-12-01__16-15-31/click-complete-deprecated__7dAfK2N"
+    },
+    "oracle": {
+      "agent": "oracle",
+      "command": "/workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-complete-deprecated -a oracle -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-complete-deprecated/oracle --no-delete -y -q",
+      "exit_code": 0,
+      "reward": 1.0,
+      "expected": 1.0,
+      "status": "ok",
+      "exception": null,
+      "wall_time_sec": 46.8,
+      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-complete-deprecated/oracle/2026-12-01__16-16-18/click-complete-deprecated__Ek5riAZ"
+    }
+  }
+}

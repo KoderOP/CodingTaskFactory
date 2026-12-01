@@ -1,0 +1,136 @@
+schema_version = "1.4"
+artifacts = [
+    "/app/src",
+]
+
+[task]
+name = "tracii/click-command-aliases"
+version = "1.0.0"
+description = "Command aliases for groups"
+authors = [
+    { name = "tracii-task-factory" },
+]
+keywords = [
+    "click",
+    "python",
+    "new-feature",
+    "command-groups",
+]
+
+[metadata]
+repo_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+base_tag = "8.5.1"
+license = "BSD-3-Clause"
+difficulty = "medium"
+category = "new-feature"
+feature_area = "command-groups"
+tags = [
+    "click",
+    "command-groups",
+    "new-feature",
+]
+author_name = "tracii-task-factory"
+author_email = "unknown"
+expert_time_estimate_min = 45.0
+junior_time_estimate_min = 120.0
+public_api = [
+    "click.Command(aliases=...)",
+    "Command.aliases",
+    "Group.get_command",
+    "Group.add_command",
+]
+files_touched = [
+    "src/click/core.py",
+]
+fail_to_pass_count = 24
+pass_to_pass_count = 2434
+repair_loops = 0
+max_repair_loops = 4
+packaged_at = "2026-12-01T16:11:11+00:00"
+
+[metadata.fingerprint]
+area = "command-groups"
+files = [
+    "src/click/core.py",
+]
+api_tokens = [
+    "aliases",
+    "command",
+    "get",
+    "group",
+]
+text_tokens = [
+    "accept",
+    "alias",
+    "aliases",
+    "clashes",
+    "clashing",
+    "command",
+    "commands",
+    "completed",
+    "error",
+    "groups",
+    "help",
+    "info",
+    "invocation",
+    "invoked",
+    "list",
+    "name",
+    "names",
+    "other",
+    "over",
+    "precedence",
+    "raises",
+    "registered",
+    "registration",
+    "reject",
+    "report",
+    "reports",
+    "resolve",
+    "shows",
+    "subcommand",
+    "take",
+    "through",
+    "unchanged",
+    "unknown",
+    "usage",
+]
+
+[metadata.novelty_check]
+novel = true
+checked_at = "2026-12-01T16:04:23+00:00"
+refs_searched = [
+    "origin/main",
+]
+argument = "PR #1675 'Integrate alias feature into core' was closed unmerged; main has no aliases attribute; only docs examples exist."
+
+[metadata.novelty_check.terms.aliases]
+source_hits = 0
+pr_hits = [
+    "#3744 [closed] AI junk",
+    "#1331 [closed] Update aliases example to write new aliases and update the docs",
+    "#3785 [closed] AI junk",
+    "#3231 [closed] add -dry-run option to aliases example",
+    "#3550 [closed] AI spam",
+    "#2210 [closed] Add `EnumChoice` parameter type",
+    "#2925 [closed] Make distinct sections for advanced patterns and extending click.",
+    "#3357 [closed] .397395619494580:f6ca08567bf78951cf260e9fcd36c58a_69e4c34e180bcf8a442e5e2a.69e6171c180bcf8a442e5eb1.69e6171c62646f00d30d650c:Trae CN.T(2026/4/20 20:07:56)",
+    "#221 [closed] Ensure bash completion functions have valid posix names",
+    "#3451 [closed] Add type annotations for instance attributes in `testing`",
+]
+blocking_open_prs = 0
+
+[verifier]
+timeout_sec = 900.0
+environment_mode = "separate"
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 3600.0
+user = "agent"
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 1
+memory_mb = 2048

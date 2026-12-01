@@ -1,0 +1,31 @@
+{
+  "task": "click-command-aliases",
+  "validated_at": "2026-12-01T16:20:45+00:00",
+  "nop_reward": 0.0,
+  "oracle_reward": 1.0,
+  "passed": true,
+  "runs": {
+    "nop": {
+      "agent": "nop",
+      "command": "harbor run -p /workspaces/CodingTaskFactory/tasks/click-command-aliases -a nop -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/nop --no-delete -y -q",
+      "exit_code": 0,
+      "reward": 0.0,
+      "expected": 0.0,
+      "status": "ok",
+      "exception": null,
+      "wall_time_sec": 53.2,
+      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/nop/2026-12-01__16-19-06/click-command-aliases__8pgizYm"
+    },
+    "oracle": {
+      "agent": "oracle",
+      "command": "harbor run -p /workspaces/CodingTaskFactory/tasks/click-command-aliases -a oracle -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/oracle --no-delete -y -q",
+      "exit_code": 0,
+      "reward": 1.0,
+      "expected": 1.0,
+      "status": "ok",
+      "exception": null,
+      "wall_time_sec": 46.8,
+      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/oracle/2026-12-01__16-19-59/click-command-aliases__YKs46pQ"
+    }
+  }
+}

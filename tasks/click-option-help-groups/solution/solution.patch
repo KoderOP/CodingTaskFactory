@@ -1,0 +1,66 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..3498378 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1294,17 +1294,35 @@ class Command:
+                 formatter.write_text(text)
+ 
+     def format_options(self, ctx: Context, formatter: HelpFormatter) -> None:
+-        """Writes all the options into the formatter if they exist."""
++        """Writes all the options into the formatter if they exist.
++
++        Options with a ``help_group`` are listed in a section of their own,
++        after the default ``Options`` section, in order of first appearance.
++        """
+         opts = []
++        groups: dict[str, list[tuple[str, str]]] = {}
++
+         for param in self.get_params(ctx):
+             rv = param.get_help_record(ctx)
+-            if rv is not None and not isinstance(param, Argument):
++
++            if rv is None or isinstance(param, Argument):
++                continue
++
++            group = getattr(param, "help_group", None)
++
++            if group is None or group == "Options":
+                 opts.append(rv)
++            else:
++                groups.setdefault(group, []).append(rv)
+ 
+         if opts:
+             with formatter.section(_("Options")):
+                 formatter.write_dl(opts)
+ 
++        for title, rows in groups.items():
++            with formatter.section(title):
++                formatter.write_dl(rows)
++
+     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes all arguments into the formatter, if at least one is documented.
+ 
+@@ -2999,6 +3017,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        help_group: str | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3054,6 +3073,15 @@ class Option(Parameter):
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
+ 
++        if help_group is not None and (
++            not isinstance(help_group, str) or not help_group.strip()
++        ):
++            raise ValueError("'help_group' must be a non-empty string.")
++
++        #: Title of the help section this option is listed under. ``None``
++        #: lists it in the default ``Options`` section.
++        self.help_group = help_group
++
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+ 

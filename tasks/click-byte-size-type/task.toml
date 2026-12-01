@@ -46,7 +46,7 @@ fail_to_pass_count = 53
 pass_to_pass_count = 2434
 repair_loops = 0
 max_repair_loops = 4
-packaged_at = "2026-12-01T15:51:26+00:00"
+packaged_at = "2026-12-01T16:04:48+00:00"
 
 [metadata.fingerprint]
 area = "param-types"
@@ -108,7 +108,7 @@ text_tokens = [
 
 [metadata.novelty_check]
 novel = true
-checked_at = "2026-12-01T15:50:43+00:00"
+checked_at = "2026-12-01T16:04:18+00:00"
 refs_searched = [
     "origin/main",
 ]

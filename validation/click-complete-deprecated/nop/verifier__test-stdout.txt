@@ -1,0 +1,490 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFF........................................................... [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+.................................................sssssssssssssssssssss.. [ 64%]
+................ss...................................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+....................s................................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+........................                                                 [100%]
+=================================== FAILURES ===================================
+____________________ test_deprecated_commands_not_suggested ____________________
+
+    def test_deprecated_commands_not_suggested():
+        cli = make_group()
+>       assert complete(cli, [], "") == ["start"]
+E       AssertionError: assert ['shutdown', 'start', 'stop'] == ['start']
+E         
+E         At index 0 diff: 'shutdown' != 'start'
+E         Left contains 2 more items, first extra item: 'start'
+E         Use -v to get more diff
+
+tests/test_feature_complete_deprecated.py:43: AssertionError
+____________ test_exact_prefix_of_deprecated_command_gives_nothing _____________
+
+    def test_exact_prefix_of_deprecated_command_gives_nothing():
+        cli = make_group()
+>       assert complete(cli, [], "sto") == []
+E       AssertionError: assert ['stop'] == []
+E         
+E         Left contains one more item: 'stop'
+E         Use -v to get more diff
+
+tests/test_feature_complete_deprecated.py:50: AssertionError
+____________________ test_deprecated_options_not_suggested _____________________
+
+    def test_deprecated_options_not_suggested():
+        cli = make_group()
+>       assert complete(cli, [], "--") == ["--verbose", "--help"]
+E       AssertionError: assert ['--verbose',...de', '--help'] == ['--verbose', '--help']
+E         
+E         At index 1 diff: '--legacy' != '--help'
+E         Left contains 3 more items, first extra item: '--old-mode'
+E         Use -v to get more diff
+
+tests/test_feature_complete_deprecated.py:56: AssertionError
+_______________ test_deprecated_subcommand_option_not_suggested ________________
+
+    def test_deprecated_subcommand_option_not_suggested():
+        cli = make_group()
+>       assert complete(cli, ["start"], "--n") == ["--name"]
+E       AssertionError: assert ['--name', '--nick'] == ['--name']
+E         
+E         Left contains one more item: '--nick'
+E         Use -v to get more diff
+
+tests/test_feature_complete_deprecated.py:64: AssertionError
+_______________________ test_opt_in_via_context_settings _______________________
+
+    def test_opt_in_via_context_settings():
+        cli = make_group(complete_deprecated=True)
+>       assert complete(cli, [], "s") == ["shutdown", "start", "stop"]
+               ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_complete_deprecated.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_complete_deprecated.py:9: in complete
+    return [c.value for c in comp.get_completions(args, incomplete)]
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:363: in get_completions
+    ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:706: in _resolve_context
+    with cli.make_context(prog_name, args.copy(), **ctx_args) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Group cli>, info_name = 'cli', args = [], parent = None
+extra = {'complete_deprecated': True, 'resilient_parsing': True}
+key = 'complete_deprecated', value = True
+
+    def make_context(
+        self,
+        info_name: str | None,
+        args: list[str],
+        parent: Context | None = None,
+        **extra: t.Any,
+    ) -> Context:
+        """This function when given an info name and arguments will kick
+        off the parsing and create a new :class:`Context`.  It does not
+        invoke the actual command callback though.
+    
+        To quickly customize the context class used without overriding
+        this method, set the :attr:`context_class` attribute.
+    
+        :param info_name: the info name for this invocation.  Generally this
+                          is the most descriptive name for the script or
+                          command.  For the toplevel script it's usually
+                          the name of the script, for commands below it's
+                          the name of the command.
+        :param args: the arguments to parse as list of strings.
+        :param parent: the parent context if available.
+        :param extra: extra keyword arguments forwarded to the context
+                      constructor.
+    
+        .. versionchanged:: 8.0
+            Added the :attr:`context_class` attribute.
+        """
+        for key, value in self.context_settings.items():
+            if key not in extra:
+                extra[key] = value
+    
+>       ctx = self.context_class(self, info_name=info_name, parent=parent, **extra)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'complete_deprecated'
+
+src/click/core.py:1361: TypeError
+_____________________ test_opt_in_inherited_by_subcontexts _____________________
+
+    def test_opt_in_inherited_by_subcontexts():
+        cli = make_group(complete_deprecated=True)
+>       assert complete(cli, ["start"], "--n") == ["--name", "--nick"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_complete_deprecated.py:77: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_complete_deprecated.py:9: in complete
+    return [c.value for c in comp.get_completions(args, incomplete)]
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:363: in get_completions
+    ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:706: in _resolve_context
+    with cli.make_context(prog_name, args.copy(), **ctx_args) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Group cli>, info_name = 'cli', args = ['start'], parent = None
+extra = {'complete_deprecated': True, 'resilient_parsing': True}
+key = 'complete_deprecated', value = True
+
+    def make_context(
+        self,
+        info_name: str | None,
+        args: list[str],
+        parent: Context | None = None,
+        **extra: t.Any,
+    ) -> Context:
+        """This function when given an info name and arguments will kick
+        off the parsing and create a new :class:`Context`.  It does not
+        invoke the actual command callback though.
+    
+        To quickly customize the context class used without overriding
+        this method, set the :attr:`context_class` attribute.
+    
+        :param info_name: the info name for this invocation.  Generally this
+                          is the most descriptive name for the script or
+                          command.  For the toplevel script it's usually
+                          the name of the script, for commands below it's
+                          the name of the command.
+        :param args: the arguments to parse as list of strings.
+        :param parent: the parent context if available.
+        :param extra: extra keyword arguments forwarded to the context
+                      constructor.
+    
+        .. versionchanged:: 8.0
+            Added the :attr:`context_class` attribute.
+        """
+        for key, value in self.context_settings.items():
+            if key not in extra:
+                extra[key] = value
+    
+>       ctx = self.context_class(self, info_name=info_name, parent=parent, **extra)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'complete_deprecated'
+
+src/click/core.py:1361: TypeError
+___________________________ test_opt_in_via_ctx_args ___________________________
+
+    def test_opt_in_via_ctx_args():
+        cli = make_group()
+>       assert complete(cli, [], "s", {"complete_deprecated": True}) == [
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "shutdown", "start", "stop"
+        ]
+
+tests/test_feature_complete_deprecated.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_complete_deprecated.py:9: in complete
+    return [c.value for c in comp.get_completions(args, incomplete)]
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:363: in get_completions
+    ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:706: in _resolve_context
+    with cli.make_context(prog_name, args.copy(), **ctx_args) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Group cli>, info_name = 'cli', args = [], parent = None
+extra = {'complete_deprecated': True, 'resilient_parsing': True}
+
+    def make_context(
+        self,
+        info_name: str | None,
+        args: list[str],
+        parent: Context | None = None,
+        **extra: t.Any,
+    ) -> Context:
+        """This function when given an info name and arguments will kick
+        off the parsing and create a new :class:`Context`.  It does not
+        invoke the actual command callback though.
+    
+        To quickly customize the context class used without overriding
+        this method, set the :attr:`context_class` attribute.
+    
+        :param info_name: the info name for this invocation.  Generally this
+                          is the most descriptive name for the script or
+                          command.  For the toplevel script it's usually
+                          the name of the script, for commands below it's
+                          the name of the command.
+        :param args: the arguments to parse as list of strings.
+        :param parent: the parent context if available.
+        :param extra: extra keyword arguments forwarded to the context
+                      constructor.
+    
+        .. versionchanged:: 8.0
+            Added the :attr:`context_class` attribute.
+        """
+        for key, value in self.context_settings.items():
+            if key not in extra:
+                extra[key] = value
+    
+>       ctx = self.context_class(self, info_name=info_name, parent=parent, **extra)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'complete_deprecated'
+
+src/click/core.py:1361: TypeError
+_____________________ test_subcommand_can_override_parent ______________________
+
+    def test_subcommand_can_override_parent():
+        @click.group(context_settings={"complete_deprecated": True})
+        def cli():
+            pass
+    
+        @cli.command(context_settings={"complete_deprecated": False})
+        @click.option("--a")
+        @click.option("--b", deprecated=True)
+        def sub(**kwargs):
+            pass
+    
+        @cli.command(deprecated=True)
+        def old():
+            pass
+    
+>       assert complete(cli, ["sub"], "--") == ["--a", "--help"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_complete_deprecated.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_complete_deprecated.py:9: in complete
+    return [c.value for c in comp.get_completions(args, incomplete)]
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:363: in get_completions
+    ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:706: in _resolve_context
+    with cli.make_context(prog_name, args.copy(), **ctx_args) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Group cli>, info_name = 'cli', args = ['sub'], parent = None
+extra = {'complete_deprecated': True, 'resilient_parsing': True}
+key = 'complete_deprecated', value = True
+
+    def make_context(
+        self,
+        info_name: str | None,
+        args: list[str],
+        parent: Context | None = None,
+        **extra: t.Any,
+    ) -> Context:
+        """This function when given an info name and arguments will kick
+        off the parsing and create a new :class:`Context`.  It does not
+        invoke the actual command callback though.
+    
+        To quickly customize the context class used without overriding
+        this method, set the :attr:`context_class` attribute.
+    
+        :param info_name: the info name for this invocation.  Generally this
+                          is the most descriptive name for the script or
+                          command.  For the toplevel script it's usually
+                          the name of the script, for commands below it's
+                          the name of the command.
+        :param args: the arguments to parse as list of strings.
+        :param parent: the parent context if available.
+        :param extra: extra keyword arguments forwarded to the context
+                      constructor.
+    
+        .. versionchanged:: 8.0
+            Added the :attr:`context_class` attribute.
+        """
+        for key, value in self.context_settings.items():
+            if key not in extra:
+                extra[key] = value
+    
+>       ctx = self.context_class(self, info_name=info_name, parent=parent, **extra)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'complete_deprecated'
+
+src/click/core.py:1361: TypeError
+___________________ test_hidden_still_excluded_when_opted_in ___________________
+
+    def test_hidden_still_excluded_when_opted_in():
+        cli = make_group(complete_deprecated=True)
+>       assert "secret" not in complete(cli, [], "")
+                               ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_complete_deprecated.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_complete_deprecated.py:9: in complete
+    return [c.value for c in comp.get_completions(args, incomplete)]
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:363: in get_completions
+    ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/shell_completion.py:706: in _resolve_context
+    with cli.make_context(prog_name, args.copy(), **ctx_args) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Group cli>, info_name = 'cli', args = [], parent = None
+extra = {'complete_deprecated': True, 'resilient_parsing': True}
+key = 'complete_deprecated', value = True
+
+    def make_context(
+        self,
+        info_name: str | None,
+        args: list[str],
+        parent: Context | None = None,
+        **extra: t.Any,
+    ) -> Context:
+        """This function when given an info name and arguments will kick
+        off the parsing and create a new :class:`Context`.  It does not
+        invoke the actual command callback though.
+    
+        To quickly customize the context class used without overriding
+        this method, set the :attr:`context_class` attribute.
+    
+        :param info_name: the info name for this invocation.  Generally this
+                          is the most descriptive name for the script or
+                          command.  For the toplevel script it's usually
+                          the name of the script, for commands below it's
+                          the name of the command.
+        :param args: the arguments to parse as list of strings.
+        :param parent: the parent context if available.
+        :param extra: extra keyword arguments forwarded to the context
+                      constructor.
+    
+        .. versionchanged:: 8.0
+            Added the :attr:`context_class` attribute.
+        """
+        for key, value in self.context_settings.items():
+            if key not in extra:
+                extra[key] = value
+    
+>       ctx = self.context_class(self, info_name=info_name, parent=parent, **extra)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'complete_deprecated'
+
+src/click/core.py:1361: TypeError
+___________________ test_chained_siblings_exclude_deprecated ___________________
+
+    def test_chained_siblings_exclude_deprecated():
+        @click.group(chain=True)
+        def cli():
+            pass
+    
+        @cli.command()
+        def build():
+            pass
+    
+        @cli.command(deprecated=True)
+        def bundle():
+            pass
+    
+        @cli.command()
+        def bump():
+            pass
+    
+>       assert complete(cli, ["build"], "b") == ["bump"]
+E       AssertionError: assert ['bump', 'bundle'] == ['bump']
+E         
+E         Left contains one more item: 'bundle'
+E         Use -v to get more diff
+
+tests/test_feature_complete_deprecated.py:128: AssertionError
+_______________________ test_context_attribute_defaults ________________________
+
+    def test_context_attribute_defaults():
+        cmd = click.Command("c")
+        ctx = click.Context(cmd)
+>       assert ctx.complete_deprecated is False
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Context' object has no attribute 'complete_deprecated'
+
+tests/test_feature_complete_deprecated.py:134: AttributeError
+_____________________ test_option_deprecated_values[True] ______________________
+
+value = True
+
+    @pytest.mark.parametrize("value", [True, "use --new"])
+    def test_option_deprecated_values(value):
+        @click.command()
+        @click.option("--old", deprecated=value)
+        @click.option("--other")
+        def cli(old, other):
+            pass
+    
+>       assert complete(cli, [], "--o") == ["--other"]
+E       AssertionError: assert ['--old', '--other'] == ['--other']
+E         
+E         At index 0 diff: '--old' != '--other'
+E         Left contains one more item: '--other'
+E         Use -v to get more diff
+
+tests/test_feature_complete_deprecated.py:153: AssertionError
+___________________ test_option_deprecated_values[use --new] ___________________
+
+value = 'use --new'
+
+    @pytest.mark.parametrize("value", [True, "use --new"])
+    def test_option_deprecated_values(value):
+        @click.command()
+        @click.option("--old", deprecated=value)
+        @click.option("--other")
+        def cli(old, other):
+            pass
+    
+>       assert complete(cli, [], "--o") == ["--other"]
+E       AssertionError: assert ['--old', '--other'] == ['--other']
+E         
+E         At index 0 diff: '--old' != '--other'
+E         Left contains one more item: '--other'
+E         Use -v to get more diff
+
+tests/test_feature_complete_deprecated.py:153: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_feature_complete_deprecated.py::test_deprecated_commands_not_suggested
+FAILED tests/test_feature_complete_deprecated.py::test_exact_prefix_of_deprecated_command_gives_nothing
+FAILED tests/test_feature_complete_deprecated.py::test_deprecated_options_not_suggested
+FAILED tests/test_feature_complete_deprecated.py::test_deprecated_subcommand_option_not_suggested
+FAILED tests/test_feature_complete_deprecated.py::test_opt_in_via_context_settings
+FAILED tests/test_feature_complete_deprecated.py::test_opt_in_inherited_by_subcontexts
+FAILED tests/test_feature_complete_deprecated.py::test_opt_in_via_ctx_args - ...
+FAILED tests/test_feature_complete_deprecated.py::test_subcommand_can_override_parent
+FAILED tests/test_feature_complete_deprecated.py::test_hidden_still_excluded_when_opted_in
+FAILED tests/test_feature_complete_deprecated.py::test_chained_siblings_exclude_deprecated
+FAILED tests/test_feature_complete_deprecated.py::test_context_attribute_defaults
+FAILED tests/test_feature_complete_deprecated.py::test_option_deprecated_values[True]
+FAILED tests/test_feature_complete_deprecated.py::test_option_deprecated_values[use --new]
+13 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.43s
+pytest exit code: 1
+{"reward": 0.0, "fail_to_pass_total": 13, "fail_to_pass_passed": 0, "pass_to_pass_total": 2434, "pass_to_pass_failed": 0}
+reward: 0.0

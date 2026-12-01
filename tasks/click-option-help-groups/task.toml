@@ -1,0 +1,126 @@
+schema_version = "1.4"
+artifacts = [
+    "/app/src",
+]
+
+[task]
+name = "tracii/click-option-help-groups"
+version = "1.0.0"
+description = "Group options under custom help sections (help_group)"
+authors = [
+    { name = "tracii-task-factory" },
+]
+keywords = [
+    "click",
+    "python",
+    "new-feature",
+    "help-formatting",
+]
+
+[metadata]
+repo_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+base_tag = "8.5.1"
+license = "BSD-3-Clause"
+difficulty = "easy"
+category = "new-feature"
+feature_area = "help-formatting"
+tags = [
+    "click",
+    "help-formatting",
+    "new-feature",
+]
+author_name = "tracii-task-factory"
+author_email = "unknown"
+expert_time_estimate_min = 20.0
+junior_time_estimate_min = 60.0
+public_api = [
+    "click.Option(help_group=...)",
+    "Option.help_group",
+]
+files_touched = [
+    "src/click/core.py",
+]
+fail_to_pass_count = 15
+pass_to_pass_count = 2434
+repair_loops = 0
+max_repair_loops = 4
+packaged_at = "2026-12-01T16:09:04+00:00"
+
+[metadata.fingerprint]
+area = "help-formatting"
+files = [
+    "src/click/core.py",
+]
+api_tokens = [
+    "group",
+    "help",
+    "option",
+]
+text_tokens = [
+    "appearance",
+    "commands",
+    "declaration",
+    "default",
+    "empty",
+    "error",
+    "first",
+    "get",
+    "group",
+    "groups",
+    "help",
+    "hidden",
+    "last",
+    "merges",
+    "named",
+    "non",
+    "omitted",
+    "one",
+    "option",
+    "options",
+    "order",
+    "ordered",
+    "per",
+    "raises",
+    "renders",
+    "section",
+    "sections",
+    "stays",
+    "still",
+    "string",
+    "under",
+    "ungrouped",
+    "whitespace",
+]
+
+[metadata.novelty_check]
+novel = true
+checked_at = "2026-12-01T16:04:21+00:00"
+refs_searched = [
+    "origin/main",
+]
+argument = "Only available through the third-party click-option-group package; nothing on main or in PRs."
+
+[metadata.novelty_check.terms.help_group]
+source_hits = 0
+pr_hits = []
+blocking_open_prs = 0
+
+[metadata.novelty_check.terms.option_group]
+source_hits = 0
+pr_hits = []
+blocking_open_prs = 0
+
+[verifier]
+timeout_sec = 900.0
+environment_mode = "separate"
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 3600.0
+user = "agent"
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 1
+memory_mb = 2048
