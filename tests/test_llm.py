@@ -38,14 +38,24 @@ def test_strict_schema_closes_objects():
     walk(schema)
 
 
-def test_anthropic_backend_requires_model(monkeypatch, tmp_path):
+def test_groq_backend_requires_model_and_key(monkeypatch, tmp_path):
     monkeypatch.delenv("TF_MODEL", raising=False)
     with pytest.raises(LLMError, match="TF_MODEL"):
-        LLM(tmp_path, backend="anthropic")
-    monkeypatch.setenv("TF_MODEL", "claude-opus-5-5")
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    with pytest.raises(LLMError, match="ANTHROPIC_API_KEY"):
-        LLM(tmp_path, backend="anthropic")
+        LLM(tmp_path, backend="groq")
+    monkeypatch.setenv("TF_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    with pytest.raises(LLMError, match="GROQ_API_KEY"):
+        LLM(tmp_path, backend="groq")
+    monkeypatch.setenv("GROQ_API_KEY", "your-groq-api-key-here")
+    with pytest.raises(LLMError, match="GROQ_API_KEY"):
+        LLM(tmp_path, backend="groq")
+
+
+def test_groq_is_default_backend(monkeypatch, tmp_path):
+    monkeypatch.delenv("TF_LLM_BACKEND", raising=False)
+    monkeypatch.setenv("TF_MODEL", "m")
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    assert LLM(tmp_path).backend == "groq"
 
 
 def _replay(tmp_path, stage, key, payload):
@@ -80,20 +90,71 @@ def test_replay_missing_fixture(tmp_path):
         llm.structured("propose", "candidates", "p", ProposalBatch)
 
 
-def test_anthropic_retry_on_schema_failure(monkeypatch, tmp_path):
-    monkeypatch.setenv("TF_MODEL", "claude-opus-5-5")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
-    llm = LLM(tmp_path, backend="anthropic")
-    replies = iter(['{"proposals": "bad"}', '{"proposals": []}'])
-    seen = []
+class _FakeCompletions:
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.calls = []
 
-    def fake(messages, schema, max_tokens):
-        seen.append(messages)
-        return next(replies), {"input_tokens": 10, "output_tokens": 5}
+    def create(self, **kwargs):
+        from types import SimpleNamespace as NS
 
-    monkeypatch.setattr(llm, "_anthropic", fake)
+        self.calls.append(kwargs)
+        return NS(
+            choices=[NS(finish_reason="stop", message=NS(content=self.replies.pop(0)))],
+            usage=NS(prompt_tokens=10, completion_tokens=5),
+        )
+
+
+def test_groq_request_and_retry_on_schema_failure(monkeypatch, tmp_path):
+    from types import SimpleNamespace as NS
+
+    monkeypatch.setenv("TF_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    llm = LLM(tmp_path, backend="groq")
+    completions = _FakeCompletions(['{"proposals": "bad"}', '{"proposals": []}'])
+    llm._client = NS(chat=NS(completions=completions))
+
     out = llm.structured("propose", "c", "p", ProposalBatch)
     assert out.proposals == []
     assert llm.usage["schema_retries"] == 1
+    assert llm.usage["input_tokens"] == 20 and llm.usage["output_tokens"] == 10
+
+    first, second = completions.calls
+    assert first["model"] == "llama-3.3-70b-versatile"
+    assert first["response_format"] == {"type": "json_object"}
+    system = first["messages"][0]
+    assert system["role"] == "system" and '"proposals"' in system["content"]
     # The second request carries the validation error back to the model.
-    assert "did not validate" in seen[1][-1]["content"]
+    assert "did not validate" in second["messages"][-1]["content"]
+
+
+def test_groq_truncation_raises(monkeypatch, tmp_path):
+    from types import SimpleNamespace as NS
+
+    monkeypatch.setenv("TF_MODEL", "m")
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    llm = LLM(tmp_path, backend="groq")
+    resp = NS(choices=[NS(finish_reason="length", message=NS(content="{"))],
+              usage=NS(prompt_tokens=1, completion_tokens=1))
+    llm._client = NS(chat=NS(completions=NS(create=lambda **kw: resp)))
+    with pytest.raises(LLMError, match="truncated"):
+        llm.structured("propose", "c", "p", ProposalBatch)
+
+
+def test_load_dotenv(tmp_path, monkeypatch):
+    from taskfactory.util import load_dotenv
+
+    env = tmp_path / ".env"
+    env.write_text(
+        "# comment\n\nGROQ_API_KEY='abc'\nexport TF_MODEL=\"m1\"\nALREADY=fromfile\nBROKEN\n"
+    )
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("TF_MODEL", raising=False)
+    monkeypatch.setenv("ALREADY", "shell")
+    assert sorted(load_dotenv(env)) == ["GROQ_API_KEY", "TF_MODEL"]
+    import os
+
+    assert os.environ["GROQ_API_KEY"] == "abc"
+    assert os.environ["TF_MODEL"] == "m1"
+    assert os.environ["ALREADY"] == "shell"
+    assert load_dotenv(tmp_path / "missing") == []

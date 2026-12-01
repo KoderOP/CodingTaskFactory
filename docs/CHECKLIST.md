@@ -30,7 +30,7 @@ Each row points to the file or log that proves the requirement is met.
 | Validate: nop/oracle logs and rewards in `validation/<task>/`; failures sent back to build | `src/taskfactory/validate.py`, `pipeline.process_task` |
 | Mutate: ≥ 5 deliberate breakages, kill rate reported, tests regenerated below 80% | `src/taskfactory/mutate.py`; `validation/*/mutation.json` |
 | `tf run --count N` with report.md/report.json (tasks, rewards, mutation scores, repair loops, tokens, wall time, failures) | `runs/20261201T160417Z/report.md`, `runs/20261201T160417Z/report.json` |
-| LLM: Anthropic API, `TF_MODEL` / `ANTHROPIC_API_KEY` from env, pydantic-validated JSON, retry on schema failure, prompts and responses logged | `src/taskfactory/llm.py`; `tests/test_llm.py`; `runs/20261201T160417Z/llm/` |
+| LLM: Groq API (the user's choice; it replaces the Anthropic API named in the brief), `TF_MODEL` / `GROQ_API_KEY` from env or the gitignored `.env`, pydantic-validated JSON, retry on schema failure, prompts and responses logged | `src/taskfactory/llm.py`; `tests/test_llm.py`; `runs/20261201T160417Z/llm/` |
 | LLM claims checked by code | `propose.validate_claims`, `novelty.py`, `build.apply_edits` / `verify` / `leak_problems`, `harbor lint` |
 | README with `make setup` / `make demo`, prerequisites, how to reproduce | `README.md`, `Makefile` |
 | docs/TECHNICAL.md incl. AI disclosure and manual fixes | `docs/TECHNICAL.md` §4 and §7 |

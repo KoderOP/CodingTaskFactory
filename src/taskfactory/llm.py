@@ -2,11 +2,14 @@
 
 Backends
 --------
-``anthropic`` (default)
-    Calls the Anthropic Messages API. Model from ``TF_MODEL``, key from
-    ``ANTHROPIC_API_KEY`` (never hard-coded). The response is constrained with
-    ``output_config.format`` (JSON schema) and then validated with pydantic;
-    on a validation failure the error is fed back and the call retried.
+``groq`` (default)
+    Calls the Groq chat completions API through the official ``groq`` SDK.
+    Model from ``TF_MODEL``, key from ``GROQ_API_KEY`` (never hard-coded; put
+    it in ``.env`` at the repository root, see ``.env.example``). The request
+    uses JSON mode (``response_format={"type": "json_object"}``) and carries
+    the target JSON schema in the prompt; the reply is then validated with
+    pydantic, and on a validation failure the error is fed back and the call
+    retried.
 ``replay``
     Reads recorded responses from ``fixtures/llm/<stage>/<key>.json``. Used for
     reproducing the committed tasks without network/API access and in CI. The
@@ -29,6 +32,8 @@ from pydantic import BaseModel, ValidationError
 from .util import log, now_iso, write_json
 
 T = TypeVar("T", bound=BaseModel)
+
+PLACEHOLDER_KEY = "your-groq-api-key-here"
 
 SYSTEM_PROMPT = (
     "You are a senior Python engineer generating evaluation tasks for AI coding agents "
@@ -85,18 +90,19 @@ def extract_json(text: str) -> Any:
 
 class LLM:
     def __init__(self, log_dir: Path, backend: str | None = None, replay_dir: Path | None = None):
-        self.backend = backend or os.environ.get("TF_LLM_BACKEND", "anthropic")
+        self.backend = backend or os.environ.get("TF_LLM_BACKEND", "groq")
         self.log_dir = Path(log_dir)
         self.replay_dir = replay_dir
         self.model = os.environ.get("TF_MODEL", "")
         self.seq = 0
         self.usage = {"input_tokens": 0, "output_tokens": 0, "calls": 0, "schema_retries": 0}
         self._client = None
-        if self.backend == "anthropic":
+        if self.backend == "groq":
             if not self.model:
-                raise LLMError("TF_MODEL is not set (e.g. export TF_MODEL=claude-opus-5-5)")
-            if not os.environ.get("ANTHROPIC_API_KEY"):
-                raise LLMError("ANTHROPIC_API_KEY is not set")
+                raise LLMError("TF_MODEL is not set (e.g. TF_MODEL=llama-3.3-70b-versatile in .env)")
+            key = os.environ.get("GROQ_API_KEY", "")
+            if not key or key == PLACEHOLDER_KEY:
+                raise LLMError("GROQ_API_KEY is not set: put your key in .env (see .env.example)")
         elif self.backend == "replay":
             if replay_dir is None or not Path(replay_dir).is_dir():
                 raise LLMError(f"replay directory not found: {replay_dir}")
@@ -112,9 +118,10 @@ class LLM:
         prompt: str,
         schema: type[T],
         max_retries: int = 3,
-        max_tokens: int = 64000,
+        max_tokens: int | None = None,
     ) -> T:
         """Return a validated ``schema`` instance for ``prompt``."""
+        max_tokens = max_tokens or int(os.environ.get("TF_MAX_TOKENS", "16384"))
         messages: list[dict[str, Any]] = [{"role": "user", "content": prompt}]
         last_error = ""
         for attempt in range(1, max_retries + 1):
@@ -164,30 +171,34 @@ class LLM:
             if not path.exists():
                 raise LLMError(f"no recorded response for {stage}/{key} at {path}")
             return path.read_text(encoding="utf-8"), {"input_tokens": 0, "output_tokens": 0}
-        return self._anthropic(messages, schema, max_tokens)
+        return self._groq(messages, schema, max_tokens)
 
-    def _anthropic(self, messages, schema, max_tokens):
-        import anthropic
+    def _groq(self, messages, schema, max_tokens):
+        from groq import Groq
 
         if self._client is None:
-            self._client = anthropic.Anthropic()
-        with self._client.messages.stream(
+            # The SDK retries 429/5xx/connection errors with backoff.
+            self._client = Groq(max_retries=int(os.environ.get("TF_LLM_MAX_RETRIES", "5")))
+        system = (
+            SYSTEM_PROMPT
+            + "\n\nReply with JSON only. The JSON object must validate against this JSON "
+            "schema:\n" + json.dumps(strict_schema(schema), separators=(",", ":"))
+        )
+        resp = self._client.chat.completions.create(
             model=self.model,
-            max_tokens=max_tokens,
-            system=SYSTEM_PROMPT,
-            messages=messages,
-            output_config={
-                "effort": os.environ.get("TF_EFFORT", "high"),
-                "format": {"type": "json_schema", "schema": strict_schema(schema)},
-            },
-        ) as stream:
-            msg = stream.get_final_message()
-        if msg.stop_reason == "refusal":
-            raise LLMError(f"model refused the request: {getattr(msg, 'stop_details', None)}")
-        if msg.stop_reason == "max_tokens":
-            raise LLMError("response truncated at max_tokens")
-        text = "".join(b.text for b in msg.content if b.type == "text")
-        usage = {"input_tokens": msg.usage.input_tokens, "output_tokens": msg.usage.output_tokens}
+            messages=[{"role": "system", "content": system}, *messages],
+            response_format={"type": "json_object"},
+            max_completion_tokens=max_tokens,
+            temperature=float(os.environ.get("TF_TEMPERATURE", "0.2")),
+        )
+        choice = resp.choices[0]
+        if choice.finish_reason == "length":
+            raise LLMError("response truncated at max tokens (raise TF_MAX_TOKENS)")
+        text = choice.message.content or ""
+        usage = {
+            "input_tokens": getattr(resp.usage, "prompt_tokens", 0) or 0,
+            "output_tokens": getattr(resp.usage, "completion_tokens", 0) or 0,
+        }
         self.usage["input_tokens"] += usage["input_tokens"]
         self.usage["output_tokens"] += usage["output_tokens"]
         return text, usage

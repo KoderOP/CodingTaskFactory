@@ -16,10 +16,9 @@ setup:            ## create venv, install taskfactory + harbor 0.25.x, build bas
 demo:             ## reproduce the committed tasks end to end (replay LLM, no API key needed)
 	TF_LLM_BACKEND=replay $(BIN)/tf run --count $(COUNT)
 
-generate:         ## generate fresh tasks with the Anthropic API (needs ANTHROPIC_API_KEY, TF_MODEL)
-	@test -n "$$ANTHROPIC_API_KEY" || (echo "ANTHROPIC_API_KEY is not set" && exit 1)
-	@test -n "$$TF_MODEL" || (echo "TF_MODEL is not set, e.g. claude-opus-5-5" && exit 1)
-	TF_LLM_BACKEND=anthropic $(BIN)/tf run --count $(COUNT) --candidates 10
+generate:         ## generate fresh tasks with the Groq API (GROQ_API_KEY + TF_MODEL in .env)
+	@test -f .env || (echo "No .env: run 'cp .env.example .env' and put your GROQ_API_KEY in it" && exit 1)
+	TF_LLM_BACKEND=groq $(BIN)/tf run --count $(COUNT) --candidates 10
 
 validate:         ## harbor nop + oracle for every committed task
 	$(BIN)/tf validate --all

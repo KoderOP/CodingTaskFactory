@@ -6,11 +6,22 @@ import argparse
 import json
 import sys
 
+from .config import paths
 from .context import RunContext
-from .util import setup_logging
+from .util import load_dotenv, setup_logging
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .llm import LLMError
+
+    try:
+        return _main(argv)
+    except LLMError as e:
+        print(f"tf: LLM error: {e}", file=sys.stderr)
+        return 2
+
+
+def _main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tf", description="Coding Task Factory for pallets/click")
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("--run-id", help="reuse/name the runs/<id> directory")
@@ -43,6 +54,8 @@ def main(argv: list[str] | None = None) -> int:
 
     a = ap.parse_args(argv)
     setup_logging(a.verbose)
+    # Secrets such as GROQ_API_KEY live in <repo>/.env (gitignored).
+    load_dotenv(paths().root / ".env")
     rc = RunContext.create(a.run_id)
 
     if a.cmd == "prepare":

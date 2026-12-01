@@ -72,9 +72,10 @@ without the patch sends the build back for repair.
 **Structured LLM output.** Every LLM response is a pydantic model
 (`schemas.py`): `ProposalBatch`, `BuildOutput` and `TestRegen`.
 
-- The Anthropic backend constrains output with `output_config.format`
-  (a JSON schema generated from the model) and then validates it with
-  pydantic.
+- The Groq backend uses JSON mode (`response_format={"type": "json_object"}`)
+  and puts the JSON schema generated from the pydantic model in the system
+  prompt. JSON mode guarantees syntactically valid JSON but not schema
+  conformance, so every reply is then validated with pydantic.
 - On a validation error, the error text is sent back and the call is retried
   (3 attempts).
 - Every prompt, raw response, validation error and token count is written to
@@ -174,10 +175,13 @@ The six final tasks differ in kind:
   templates, unit tests and docs. It also wrote the content of all committed
   tasks (proposals, instructions, reference implementations and feature
   tests).
-- **Pipeline LLM backend.** `llm.py` calls the Anthropic Messages API with the
-  model from `TF_MODEL` and the key from `ANTHROPIC_API_KEY`; neither is
-  hard-coded. **No Anthropic API key was available in the environment where
-  the committed tasks were produced.** The pipeline was therefore run with
+- **Pipeline LLM backend.** `llm.py` calls the **Groq** chat completions API
+  (official `groq` SDK) with the model from `TF_MODEL` and the key from
+  `GROQ_API_KEY`; neither is hard-coded. The `tf` CLI also reads these from a
+  gitignored `.env` file at the repository root (template: `.env.example`).
+  The brief named the Anthropic API; the project owner chose to use Groq
+  instead, and the Anthropic backend was replaced. **No LLM API key was
+  available in the environment where the committed tasks were produced.** The pipeline was therefore run with
   the `replay` backend. The LLM role was played by Claude Code (same model,
   Opus 5.5), and its answers were recorded in `fixtures/llm/` in exactly the
   JSON schemas the API backend requests:
@@ -196,10 +200,10 @@ The six final tasks differ in kind:
   - packaging plus `harbor lint`;
   - Harbor nop/oracle runs;
   - mutation testing.
-- **What has not been exercised.** The `anthropic` backend code path has not
-  been run against the live API. It is covered by unit tests with a stubbed
-  client (schema retry and feedback), and its SDK calls were checked against
-  the installed `anthropic` 2.15.0 signatures. `make generate` uses it once a
+- **What has not been exercised.** The `groq` backend code path has not
+  been run against the live API yet. It is covered by unit tests with a
+  stubbed client (request shape, schema retry and feedback, truncation), and
+  its SDK calls were checked against the installed `groq` 1.7.0 signatures. `make generate` uses it once a
   key is provided. Because the replay run made no API calls, the token counts
   in the run report are 0.
 - **Other tools:**

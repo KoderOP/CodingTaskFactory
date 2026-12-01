@@ -1,118 +1,271 @@
-# tracii-task-factory: a coding task factory for pallets/click
+# tracii-task-factory
 
-This is an automated pipeline that reads a local clone of
-[pallets/click](https://github.com/pallets/click) at a pinned release and
-produces **Harbor 0.25 task packages**. Each package is a realistic
-new-feature or behaviour-change task for evaluating AI coding agents. It is a
-submission for the Innodata AI Hackathon, Track 1.
+**A pipeline that writes coding tasks for AI agents and proves every task is fair.**
 
-- Base: click **8.5.1** at `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`. It is
-  the latest stable release, and its suite is green in Docker: 2434 passed.
-- Six validated tasks in [`tasks/`](tasks/). Each scores **nop = 0.0** and
-  **oracle = 1.0** under Harbor, and its feature tests kill at least 80% of
-  mutants.
-- Design, assumptions and AI disclosure: [docs/TECHNICAL.md](docs/TECHNICAL.md).
-  What Harbor actually expects: [docs/HARBOR_NOTES.md](docs/HARBOR_NOTES.md).
+Built for the **Innodata AI Hackathon, Track 1: Coding Task Factory**, by team **Mind Over Model**.
 
-## Prerequisites
+---
 
-- **Docker** running, with access to the daemon (`docker info` works).
-- **Python ≥ 3.12** (Harbor 0.25 needs it; the pipeline itself supports 3.11+).
-- **git**. The `gh` CLI is optional: the novelty check uses it for GitHub PR
-  search and falls back to the public REST API.
-- **Harbor 0.25.x**, installed by `make setup` (`pip install "harbor==0.25.*"`).
-- Network access for `make setup` (clone click, pull the Python image, pip).
-  Tasks need no network at test time.
-- Only for *generating new* tasks with the API: `ANTHROPIC_API_KEY` and
-  `TF_MODEL` (for example `claude-opus-5-5`).
+## What it does, in one minute
 
-## One-command setup and demo
+To test how good an AI coding agent is, you need tasks: "here's a real codebase, add this
+feature." A good task needs a clear description, a correct reference solution, and tests that
+pass only when the feature really works.
+
+Writing those by hand is slow. This project automates it.
+
+It takes **[pallets/click](https://github.com/pallets/click)** (Python's popular command-line
+library), frozen at a real release, and:
+
+1. **Reads the code** and builds a map of its public API.
+2. **Asks an AI to suggest new features** that click doesn't have yet.
+3. **Throws out bad ideas**: features that already exist upstream, or ones too similar to each other.
+4. **Has the AI write** the task description, a reference solution and new tests.
+5. **Checks all of it in Docker.** The tests must *fail* on plain click and *pass* once the
+   solution is applied. If not, the AI gets up to 4 tries to fix it.
+6. **Packages each task** in the official [Harbor](https://pypi.org/project/harbor/) 0.25 format.
+7. **Runs Harbor's two official checks:** untouched code scores **0.0** and the reference solution scores **1.0**.
+8. **Breaks the solution on purpose** (mutation testing) to prove the tests catch broken code.
+
+The output is a set of ready-to-use tasks, each with logs that prove it works.
+
+---
+
+## Results at a glance
+
+| | |
+|---|---|
+| Base repository | click **8.5.1** (latest stable release) |
+| Base commit | `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` |
+| click's own tests at that commit | **2,434 passed** in Docker |
+| Validated tasks | **6** |
+| Harbor nop check (code untouched) | **0.0** on every task ✅ |
+| Harbor oracle check (reference solution) | **1.0** on every task ✅ |
+| Mutation testing | each task's tests catch **all 12** deliberate breakages |
+| Ideas rejected automatically | 2 already upstream, 2 near-duplicates |
+| Pipeline unit tests | 72 passing |
+
+---
+
+## The six tasks
+
+| Task | Area of click | What the AI agent has to build |
+|---|---|---|
+| [`click-byte-size-type`](tasks/click-byte-size-type) | Parameter types | `click.ByteSize`: turn `10K`, `1.5MiB` or `2 GB` into bytes, with limits and exact error messages |
+| [`click-option-conflicts-requires`](tasks/click-option-conflicts-requires) | Option rules | `conflicts_with=` and `requires=` on options: "you can't use `--a` with `--b`" |
+| [`click-option-help-groups`](tasks/click-option-help-groups) | Help output | `help_group=`: show options under custom headings in `--help` |
+| [`click-command-aliases`](tasks/click-command-aliases) | Command groups | `aliases=`: let `rm` also run as `remove`, show it in help, catch clashes |
+| [`click-envvar-file-source`](tasks/click-envvar-file-source) | Value sources | `envvar_file=`: read a secret from the file named in `*_FILE` (the Docker secrets convention) |
+| [`click-complete-deprecated`](tasks/click-complete-deprecated) | Shell completion | *Behaviour change:* hide deprecated commands and options from tab-completion |
+
+Each task touches a different part of click and asks for different behaviour, so the six are
+genuinely different tasks, not reworded copies of one.
+
+---
+
+## Quick start
+
+### You'll need
+
+- **Docker**, running (`docker info` should work)
+- **Python 3.12+** (Harbor 0.25 requires it)
+- **git**
+- Internet access for setup only. Tasks run with no network.
+- *Optional:* the `gh` CLI (used for the upstream novelty search; falls back to GitHub's public API)
+
+> Works on Linux and macOS. On Windows, use WSL2.
+
+### Run the demo (no API key needed)
 
 ```bash
-make setup   # venv + taskfactory + harbor 0.25.x; tf prepare: clone click 8.5.1,
-             # build the base image, collect and run click's suite (must be green)
-make demo    # tf run --count 6 with the replay LLM backend: reproduces the six
-             # committed tasks end to end (propose -> build -> package -> Harbor
-             # nop/oracle -> mutation testing) and writes runs/<ts>/report.md
+make setup   # creates a venv, installs Harbor 0.25, clones click 8.5.1,
+             # builds the base Docker image and confirms click's tests are green
+make demo    # runs the whole pipeline end to end and rebuilds the six tasks
 ```
 
-`make demo` needs no API key. It replays the recorded LLM responses in
-[`fixtures/llm/`](fixtures/llm/) (see TECHNICAL.md §4) through the real
-pipeline. It takes about 20 minutes on 2 CPUs, mostly Harbor container builds.
-
-To generate **new** tasks with the Anthropic API:
+The demo takes about **15–20 minutes** on 2 CPUs, mostly spent building Docker containers.
+When it finishes, open the report:
 
 ```bash
-export ANTHROPIC_API_KEY=...  TF_MODEL=claude-opus-5-5
-make generate                 # tf run --count 6 --candidates 10
+cat runs/*/report.md
 ```
 
-The same pipeline in a container, with the Docker socket mounted:
+### Generate new tasks with a live AI model (Groq)
+
+1. Create your key at <https://console.groq.com/keys>.
+2. Put it in the **`.env` file at the repository root** (copy it from the template if it's
+   missing). `.env` is gitignored, so the key is never committed:
+
+   ```bash
+   cp .env.example .env      # only if .env does not exist yet
+   # then edit .env:
+   GROQ_API_KEY=your-groq-api-key-here   # <- replace with your key
+   TF_MODEL=llama-3.3-70b-versatile      # any Groq model id
+   ```
+
+3. Run:
+
+   ```bash
+   make generate        # proposes 10 ideas, builds and validates 6 tasks
+   ```
+
+Variables already exported in your shell override `.env`. The build prompt includes click's
+`core.py` (about 40K tokens), so choose a model and Groq plan whose context window and
+tokens-per-minute limit can take that.
+
+### Run it all inside a container
 
 ```bash
 make docker-demo
-# or, explicitly:
-docker build -t tracii-task-factory .
-docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-  -v "$PWD":"$PWD" -w "$PWD" tracii-task-factory sh -c "tf prepare && tf validate --all"
 ```
 
-## Reproducing each sample task
+---
 
-Every task can be checked directly with Harbor, with no pipeline needed:
+## Check any task yourself
+
+You don't need our pipeline to verify a task. Harbor alone is enough:
 
 ```bash
-harbor run -p tasks/click-byte-size-type -a nop    -k 1 -o jobs/nop    --no-delete -y   # reward 0.0
-harbor run -p tasks/click-byte-size-type -a oracle -k 1 -o jobs/oracle --no-delete -y   # reward 1.0
+# Code untouched: the new feature tests should fail, so the expected reward is 0.0
+harbor run -p tasks/click-byte-size-type -a nop    -k 1 -o jobs/nop    --no-delete -y
+
+# Reference solution applied: everything should pass, so the expected reward is 1.0
+harbor run -p tasks/click-byte-size-type -a oracle -k 1 -o jobs/oracle --no-delete -y
 ```
 
-Or with the pipeline, which saves logs and rewards into `validation/<task>/`:
+Or use the pipeline, which saves every log to `validation/<task>/`:
 
 ```bash
-.venv/bin/tf validate --all          # nop + oracle for every task in tasks/
-.venv/bin/tf mutate --all            # mutation testing -> validation/<task>/mutation.json
-.venv/bin/tf validate click-command-aliases   # a single task
+.venv/bin/tf validate --all      # nop + oracle for every task
+.venv/bin/tf mutate --all        # mutation testing
 ```
 
-| task | area | what the agent must build |
-|---|---|---|
-| [click-byte-size-type](tasks/click-byte-size-type) | ParamType | `click.ByteSize`: `10K`, `1.5MiB`, `2 GB` → bytes, with bounds and exact errors |
-| [click-option-conflicts-requires](tasks/click-option-conflicts-requires) | option constraints | `Option(conflicts_with=..., requires=...)` driven by parameter source |
-| [click-option-help-groups](tasks/click-option-help-groups) | help formatting | `Option(help_group=...)`: custom help sections |
-| [click-command-aliases](tasks/click-command-aliases) | command groups | `Command(aliases=...)`: resolution, help listing, conflicts |
-| [click-envvar-file-source](tasks/click-envvar-file-source) | value sources | `Parameter(envvar_file=...)`: the `*_FILE` secrets convention |
-| [click-complete-deprecated](tasks/click-complete-deprecated) | shell completion | behaviour change: hide deprecated items, `Context(complete_deprecated=...)` |
+### How the score works
 
-## Pipeline stages
+| Situation | Reward |
+|---|---|
+| Any of click's existing tests breaks | **0.0** |
+| All new feature tests pass | **1.0** |
+| Some new feature tests pass | the share that pass (for example 3 of 4 gives 0.75) |
+| The environment crashed | `null` |
 
-Each stage is a separate module and can be rerun on its own:
+---
+
+## What's inside each task
 
 ```
-tf prepare            clone click, check out the tag, build the base image, collect tests, require green
-tf mine               AST repo map -> .cache/state/repo_map.json (LLM context)
-tf propose --count N  LLM candidates -> claim checks, upstream novelty search, near-duplicate rejection
-tf build <id>         LLM instruction + edits + tests -> verified in a worktree (max 4 repair loops)
-tf package <id>       Harbor task folder + harbor lint
-tf validate <id|--all>  harbor nop / oracle -> validation/<task>/
-tf mutate <id|--all>  mutants of the reference patch -> kill rate (tests regenerated below 80%)
-tf run --count N      all stages + runs/<ts>/report.md and report.json
+tasks/click-byte-size-type/
+├── instruction.md          # the only file the AI agent sees: what to build
+├── task.toml               # metadata: repo, base_commit, licence, difficulty
+├── environment/
+│   └── Dockerfile          # click 8.5.1 at the pinned commit, ready to work on
+├── solution/               # the reference implementation (a patch) + apply script
+└── tests/
+    ├── fail_to_pass.json   # new tests: fail before the feature, pass after
+    ├── pass_to_pass.json   # click's existing tests: must keep passing
+    └── ...                 # the test files and the runner that computes the reward
 ```
+
+**Fairness built in:** the tests run in a **fresh, separate container** that receives only the
+agent's source code. The agent can't see or edit the tests it's graded on, and the network is
+cut off while tests run.
+
+---
+
+## The pipeline, stage by stage
+
+Each stage is its own command, so you can rerun any step on its own:
+
+| Command | What happens |
+|---|---|
+| `tf prepare` | Clone click, check out 8.5.1, build the base image, run click's tests (they must be green) |
+| `tf mine` | Read click's code and save an API map for the AI (`.cache/state/repo_map.json`) |
+| `tf propose --count N` | AI suggests features; code checks they're new upstream and not duplicates |
+| `tf build <id>` | AI writes the instruction, solution and tests; verified in Docker, with up to 4 repair loops |
+| `tf package <id>` | Write the Harbor task folder and run `harbor lint` |
+| `tf validate <id\|--all>` | Run Harbor's nop and oracle checks and save the logs |
+| `tf mutate <id\|--all>` | Break the solution on purpose; tests must catch at least 80% of the breakages |
+| `tf run --count N` | All of the above, plus a final `report.md` and `report.json` |
+
+### Guardrails
+
+- **AI output is never trusted blindly.** Every response must match a strict JSON schema, and
+  every file path or test name the AI mentions is checked by code before it's used.
+- **No reinventing existing features.** Each idea is searched against click's git history and
+  GitHub pull requests.
+- **No near-duplicates.** Ideas are compared by feature area, files touched and API surface.
+- **Every AI prompt and response is logged** in `runs/<ts>/llm/` for auditing.
+
+---
+
+## How the sample tasks were made (honest disclosure)
+
+The six committed tasks were authored by **Claude Code** (Anthropic) during development,
+because no API key was available in the build environment. Its answers were recorded in the
+exact JSON format the API returns (`fixtures/llm/`) and **replayed through the real pipeline**.
+Everything after the AI step ran for real: schema checks, the novelty search, duplicate
+filtering, Docker verification, `harbor lint`, the Harbor runs and mutation testing.
+
+That's why `make demo` works without a key. `make generate` runs the same pipeline against
+the live **Groq** API. *(Update after your live run: "A live run on <date> generated N tasks;
+see `runs/<ts>/`.")*
+
+Full details: [docs/TECHNICAL.md](docs/TECHNICAL.md), sections 4 and 7.
+
+---
+
+## Where we differed from the brief (and why)
+
+We followed what Harbor 0.25.0 actually expects. Details are in
+[docs/HARBOR_NOTES.md](docs/HARBOR_NOTES.md).
+
+- **Tests run in a separate container,** so the agent can't tamper with them. Harbor's linter
+  requires this.
+- **Network is off only while tests run.** A real coding agent still needs network to reach its model.
+- **`less` is installed in the image.** 24 of click's own tests fail without it in slim Python images.
+
+## Problems we hit and fixed
+
+- **Parser bug:** the first full run accepted only 4 of 6 tasks because code fences inside
+  instruction text confused the JSON parser. We fixed it, added a test and reran cleanly. The
+  failed run is kept in `runs/` as evidence.
+- **Authoring mistakes** in early patches and tests were caught by the pipeline's own checks
+  before recording (listed in TECHNICAL.md §7).
+- **No hand edits** were made to any committed task folder.
+
+### Known limitations
+
+- The duplicate filter is a little strict: it rejected a "default subcommand" idea that was
+  arguably distinct.
+- The live-API code path has been tested with a stubbed client; see the disclosure above.
+
+---
 
 ## Repository layout
 
 ```
-src/taskfactory/        pipeline package (CLI `tf`); templates/ holds the Harbor scripts
-fixtures/llm/           recorded LLM responses for the replay backend
-tasks/                  final task packages (each task.toml carries base_commit)
-validation/             per task: nop/ and oracle/ logs + rewards, validation.json, mutation.json
-runs/<ts>/              run report (report.md/json), events, LLM prompt/response logs
+src/taskfactory/        the pipeline (CLI: `tf`); templates/ holds the Harbor scripts
+fixtures/llm/           recorded AI responses for the replay demo
+tasks/                  the six final task packages
+validation/             per task: nop/ and oracle/ logs, rewards, mutation.json
+runs/<ts>/              run reports, events and AI prompt/response logs
 docs/                   TECHNICAL.md, HARBOR_NOTES.md, CHECKLIST.md
-tests/                  pipeline unit tests (pytest)
-tools/export_fixture.py authoring helper (worktree diff -> BuildOutput JSON)
+tests/                  the pipeline's own unit tests
+tools/export_fixture.py helper for recording fixtures
 ```
+
+[docs/CHECKLIST.md](docs/CHECKLIST.md) maps every hackathon requirement to the file or log that proves it.
+
+---
+
+## Tools and models used
+
+- **Claude Code** (Anthropic): built the pipeline and authored the recorded sample tasks
+- **Groq API** (model set with `TF_MODEL`, key in `.env`): the live generation path
+- **Harbor 0.25.x**: task format, linting and evaluation
+- **Docker, pytest, git, gh CLI**
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The task packages contain patches and tests
-against click, which is BSD-3-Clause. See [NOTICE](NOTICE) for credits to
-click and Harbor.
+MIT. See [LICENSE](LICENSE). Task packages contain patches and tests against click, which is
+BSD-3-Clause licensed. Credits to click and Harbor are in [NOTICE](NOTICE).
