@@ -1,0 +1,157 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..2399bb3 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -54,6 +54,7 @@ from .termui import secho as secho
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
++from .types import ByteSize as ByteSize
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
+ from .types import File as File
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..b04607d 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -4,6 +4,7 @@ import abc
+ import collections.abc as cabc
+ import enum
+ import os
++import re
+ import stat
+ import sys
+ import typing as t
+@@ -885,6 +886,132 @@ class BoolParamType(ParamType[bool]):
+         return "BOOL"
+ 
+ 
++class ByteSizeInfoDict(ParamTypeInfoDict):
++    min: int | None
++    max: int | None
++    binary: bool
++
++
++class ByteSize(ParamType[int]):
++    """Convert a human readable size such as ``10K``, ``1.5MiB`` or
++    ``2 GB`` to an integer number of bytes.
++
++    Decimal units (``K``, ``M``, ``G``, ``T``, optionally followed by
++    ``B``) are powers of 1000 unless ``binary`` is enabled, in which case
++    they are powers of 1024. IEC units (``Ki``, ``Mi``, ``Gi``, ``Ti``,
++    optionally followed by ``B``) are always powers of 1024. Units are
++    case-insensitive.
++
++    :param min: Smallest accepted number of bytes, inclusive.
++    :param max: Largest accepted number of bytes, inclusive.
++    :param binary: Treat decimal unit letters as powers of 1024.
++    """
++
++    name = "byte size"
++
++    _pattern = re.compile(r"^(\d+(?:\.\d+)?)\s*([A-Za-z]*)$")
++    _prefixes = ("", "k", "m", "g", "t")
++
++    def __init__(
++        self, min: int | None = None, max: int | None = None, binary: bool = False
++    ) -> None:
++        self.min = min
++        self.max = max
++        self.binary = binary
++
++    def to_info_dict(self) -> ByteSizeInfoDict:  # type: ignore[override]
++        return {
++            "min": self.min,
++            "max": self.max,
++            "binary": self.binary,
++            **super().to_info_dict(),
++        }
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str | None:
++        return "SIZE"
++
++    def _multiplier(self, unit: str) -> int | None:
++        unit = unit.lower()
++
++        if unit.endswith("b"):
++            unit = unit[:-1]
++
++        if unit in self._prefixes:
++            base = 1024 if self.binary else 1000
++            return base ** self._prefixes.index(unit)
++
++        if len(unit) == 2 and unit[1] == "i" and unit[0] in self._prefixes[1:]:
++            return 1024 ** self._prefixes.index(unit[0])
++
++        return None
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> int:
++        from decimal import Decimal
++
++        if isinstance(value, int) and not isinstance(value, bool):
++            size = value
++        else:
++            match = None
++
++            if isinstance(value, str):
++                match = self._pattern.match(value.strip())
++
++            if match is None:
++                self.fail(
++                    _("{value!r} is not a valid byte size.").format(value=value),
++                    param,
++                    ctx,
++                )
++
++            number, unit = match.groups()
++            multiplier = self._multiplier(unit)
++
++            if multiplier is None:
++                self.fail(
++                    _("{value!r} has an unknown size unit {unit!r}.").format(
++                        value=value, unit=unit
++                    ),
++                    param,
++                    ctx,
++                )
++
++            exact = Decimal(number) * multiplier
++
++            if exact != exact.to_integral_value():
++                self.fail(
++                    _("{value!r} is not a whole number of bytes.").format(value=value),
++                    param,
++                    ctx,
++                )
++
++            size = int(exact)
++
++        if self.min is not None and size < self.min:
++            self.fail(
++                _("{size} bytes is smaller than the minimum of {min} bytes.").format(
++                    size=size, min=self.min
++                ),
++                param,
++                ctx,
++            )
++
++        if self.max is not None and size > self.max:
++            self.fail(
++                _("{size} bytes is larger than the maximum of {max} bytes.").format(
++                    size=size, max=self.max
++                ),
++                param,
++                ctx,
++            )
++
++        return size
++
++    def __repr__(self) -> str:
++        return "BYTESIZE"
++
++
+ class UUIDParameterType(ParamType[uuid.UUID]):
+     name = "uuid"
+ 

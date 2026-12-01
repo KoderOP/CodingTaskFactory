@@ -1,0 +1,133 @@
+{
+  "task": "click-byte-size-type",
+  "mutated_at": "2026-12-01T15:53:40+00:00",
+  "candidates": 54,
+  "mutants": [
+    {
+      "id": "M01",
+      "operator": "change_message",
+      "file": "src/click/types.py",
+      "line": 910,
+      "description": "alter string 'byte size'",
+      "index": 791,
+      "killed": true,
+      "failing_tests": 2
+    },
+    {
+      "id": "M02",
+      "operator": "drop_branch",
+      "file": "src/click/types.py",
+      "line": 982,
+      "description": "replace if-body with pass",
+      "index": 1850,
+      "killed": true,
+      "failing_tests": 3
+    },
+    {
+      "id": "M03",
+      "operator": "drop_not",
+      "file": "src/click/types.py",
+      "line": 953,
+      "description": "remove `not`",
+      "index": 2921,
+      "killed": true,
+      "failing_tests": 4
+    },
+    {
+      "id": "M04",
+      "operator": "flip_compare",
+      "file": "src/click/types.py",
+      "line": 961,
+      "description": "Is -> IsNot",
+      "index": 2928,
+      "killed": true,
+      "failing_tests": 49
+    },
+    {
+      "id": "M05",
+      "operator": "negate_if",
+      "file": "src/click/types.py",
+      "line": 971,
+      "description": "negate if-condition",
+      "index": 1848,
+      "killed": true,
+      "failing_tests": 38
+    },
+    {
+      "id": "M06",
+      "operator": "off_by_one",
+      "file": "src/click/types.py",
+      "line": 940,
+      "description": "1000 -> 1001",
+      "index": 3957,
+      "killed": true,
+      "failing_tests": 12
+    },
+    {
+      "id": "M07",
+      "operator": "return_none",
+      "file": "src/click/types.py",
+      "line": 923,
+      "description": "return None instead of value",
+      "index": 802,
+      "killed": true,
+      "failing_tests": 1
+    },
+    {
+      "id": "M08",
+      "operator": "swap_boolop",
+      "file": "src/click/types.py",
+      "line": 991,
+      "description": "and <-> or",
+      "index": 1852,
+      "killed": true,
+      "failing_tests": 32
+    },
+    {
+      "id": "M09",
+      "operator": "change_message",
+      "file": "src/click/types.py",
+      "line": 984,
+      "description": "alter string '{value!r} is not a whole number of bytes'",
+      "index": 6001,
+      "killed": true,
+      "failing_tests": 3
+    },
+    {
+      "id": "M10",
+      "operator": "drop_branch",
+      "file": "src/click/types.py",
+      "line": 936,
+      "description": "replace if-body with pass",
+      "index": 809,
+      "killed": true,
+      "failing_tests": 17
+    },
+    {
+      "id": "M11",
+      "operator": "flip_compare",
+      "file": "src/click/types.py",
+      "line": 943,
+      "description": "In -> NotIn",
+      "index": 2913,
+      "killed": true,
+      "failing_tests": 11
+    },
+    {
+      "id": "M12",
+      "operator": "negate_if",
+      "file": "src/click/types.py",
+      "line": 982,
+      "description": "negate if-condition",
+      "index": 1850,
+      "killed": true,
+      "failing_tests": 34
+    }
+  ],
+  "killed": 12,
+  "total": 12,
+  "kill_rate": 1.0,
+  "threshold": 0.8,
+  "enough_mutants": true,
+  "passed": true
+}

@@ -1,0 +1,277 @@
+{
+ "proposals": [
+  {
+   "id": "byte-size-type",
+   "title": "Add a click.ByteSize ParamType for human readable sizes",
+   "feature_area": "param-types",
+   "kind": "new-feature",
+   "summary": "A new public ParamType that converts strings such as 10K, 1.5MiB or '2 GB' to an integer number of bytes, with decimal/IEC unit handling, exact fractional arithmetic and inclusive bounds.",
+   "rationale": "CLIs frequently take cache sizes, upload limits and chunk sizes; today every project hand-rolls a parser. A ParamType with precise errors fits click's type system and exercises convert/fail/metavar/to_info_dict.",
+   "behaviour_rules": [
+    "K/M/G/T are powers of 1000 unless binary=True; Ki/Mi/Gi/Ti always powers of 1024; optional trailing B; case-insensitive",
+    "fractional numbers allowed only if the byte count is whole",
+    "ints (not bools) accepted as-is",
+    "min/max inclusive, checked for str and int input",
+    "exact error messages for syntax, unknown unit, non-whole and bounds",
+    "metavar SIZE"
+   ],
+   "public_api": [
+    "click.ByteSize",
+    "click.types.ByteSize"
+   ],
+   "files_touched": [
+    "src/click/types.py",
+    "src/click/__init__.py"
+   ],
+   "novelty_terms": [
+    "ByteSize",
+    "BYTESIZE"
+   ],
+   "novelty_argument": "click has IntRange/FloatRange but no unit-aware size type; no type of this name exists on main or in PRs.",
+   "difficulty": "medium"
+  },
+  {
+   "id": "option-conflicts-requires",
+   "title": "Mutually exclusive and dependent options (conflicts_with / requires)",
+   "feature_area": "option-constraints",
+   "kind": "new-feature",
+   "summary": "Options declare conflicts_with and requires lists of other option names; after parsing, provided options that conflict or miss a dependency produce usage errors.",
+   "rationale": "Mutually exclusive options are one of click's oldest feature requests and currently need callbacks or third-party packages. The rules around parameter sources make this a good test of reasoning about Context state.",
+   "behaviour_rules": [
+    "provided means COMMANDLINE, ENVIRONMENT or PROMPT source; defaults and default_map do not count",
+    "conflicts checked before requires, first violation in declaration order",
+    "primary flag naming in messages",
+    "unknown/self/argument references raise TypeError at parse time",
+    "not enforced during completion; --help unaffected"
+   ],
+   "public_api": [
+    "click.Option(conflicts_with=...)",
+    "click.Option(requires=...)",
+    "Option.conflicts_with",
+    "Option.requires"
+   ],
+   "files_touched": [
+    "src/click/core.py"
+   ],
+   "novelty_terms": [
+    "conflicts_with",
+    "mutually_exclusive"
+   ],
+   "novelty_argument": "Repeatedly requested upstream but never implemented; no conflicts_with/mutually_exclusive identifier on main and no open PR.",
+   "difficulty": "medium"
+  },
+  {
+   "id": "option-help-groups",
+   "title": "Group options under custom help sections (help_group)",
+   "feature_area": "help-formatting",
+   "kind": "new-feature",
+   "summary": "Options get a help_group string; --help renders ungrouped options under Options first, then one section per group in order of first appearance.",
+   "rationale": "Large CLIs need sectioned help; today this requires overriding format_options. It exercises click's HelpFormatter and section ordering rules.",
+   "behaviour_rules": [
+    "help option stays in Options",
+    "group named 'Options' merges into the default section",
+    "sections ordered by first appearance, options in declaration order",
+    "hidden options and empty sections omitted",
+    "Commands section still last for groups",
+    "empty/whitespace/non-string help_group raises ValueError"
+   ],
+   "public_api": [
+    "click.Option(help_group=...)",
+    "Option.help_group"
+   ],
+   "files_touched": [
+    "src/click/core.py"
+   ],
+   "novelty_terms": [
+    "help_group",
+    "option_group"
+   ],
+   "novelty_argument": "Only available through the third-party click-option-group package; nothing on main or in PRs.",
+   "difficulty": "easy"
+  },
+  {
+   "id": "command-aliases",
+   "title": "Command aliases for groups",
+   "feature_area": "command-groups",
+   "kind": "new-feature",
+   "summary": "Commands accept aliases; groups resolve an unknown name through registered commands' aliases, report the registered name, list aliases in help and reject clashing aliases at registration.",
+   "rationale": "Aliases (ls for list) are common in CLIs; click only documents a custom Group subclass. Touches resolution, help listing, chaining and registration conflicts.",
+   "behaviour_rules": [
+    "registered names take precedence over aliases",
+    "invocation by alias reports the registered name (info_name, invoked_subcommand, usage)",
+    "add_command raises ValueError on alias clashes with other commands",
+    "help shows 'name (a, b)'",
+    "aliases not completed, list_commands unchanged"
+   ],
+   "public_api": [
+    "click.Command(aliases=...)",
+    "Command.aliases",
+    "Group.get_command",
+    "Group.add_command"
+   ],
+   "files_touched": [
+    "src/click/core.py"
+   ],
+   "novelty_terms": [
+    "aliases"
+   ],
+   "novelty_argument": "PR #1675 'Integrate alias feature into core' was closed unmerged; main has no aliases attribute; only docs examples exist.",
+   "difficulty": "medium"
+  },
+  {
+   "id": "envvar-file-source",
+   "title": "Read parameter values from files named by *_FILE environment variables",
+   "feature_area": "value-sources",
+   "kind": "new-feature",
+   "summary": "Parameters accept envvar_file: environment variable(s) naming a file whose contents become the value, after envvar and before default_map, with exact newline handling and a BadParameter for unreadable files.",
+   "rationale": "The Docker/Kubernetes secrets convention (FOO_FILE) is widespread; click users currently write callbacks. It stresses the value-source precedence chain.",
+   "behaviour_rules": [
+    "precedence: command line > envvar/auto envvar > envvar_file > default_map > default",
+    "first set non-empty variable wins",
+    "exactly one trailing \\n or \\r\\n removed, no newline translation",
+    "empty contents fall through",
+    "unreadable file -> BadParameter, ignored during completion",
+    "source is ENVIRONMENT; splitting and flag parsing as for envvar"
+   ],
+   "public_api": [
+    "click.Parameter(envvar_file=...)",
+    "Parameter.envvar_file",
+    "Parameter.resolve_envvar_file_value"
+   ],
+   "files_touched": [
+    "src/click/core.py"
+   ],
+   "novelty_terms": [
+    "envvar_file",
+    "file_envvar"
+   ],
+   "novelty_argument": "No file-based environment source exists in click; no matching identifier on main or in PRs.",
+   "difficulty": "medium"
+  },
+  {
+   "id": "complete-deprecated",
+   "title": "Hide deprecated commands and options from shell completion",
+   "feature_area": "shell-completion",
+   "kind": "behaviour-change",
+   "summary": "Shell completion stops suggesting deprecated subcommands and options unless the new inherited Context setting complete_deprecated is enabled.",
+   "rationale": "Completion should steer users away from deprecated interfaces; click already hides hidden items. A behaviour change with an inherited opt-out setting is a different shape of task from additive APIs.",
+   "behaviour_rules": [
+    "deprecated subcommands and chained siblings excluded",
+    "deprecated options (all flags) excluded",
+    "Context.complete_deprecated inherits from parent, default False",
+    "subcommand context_settings override",
+    "Choice value completion unchanged"
+   ],
+   "public_api": [
+    "click.Context(complete_deprecated=...)",
+    "Context.complete_deprecated"
+   ],
+   "files_touched": [
+    "src/click/core.py"
+   ],
+   "novelty_terms": [
+    "complete_deprecated"
+   ],
+   "novelty_argument": "Completion filters only hidden items at the base commit and on main; no setting of this name exists.",
+   "difficulty": "easy"
+  },
+  {
+   "id": "duration-type",
+   "title": "Add a click.Duration ParamType for human readable time spans",
+   "feature_area": "param-types",
+   "kind": "new-feature",
+   "summary": "A new public ParamType that converts strings such as 10s, 1.5m or '2 h' to a timedelta, with unit handling, exact fractional arithmetic and inclusive bounds.",
+   "rationale": "Timeouts and intervals are common CLI inputs.",
+   "behaviour_rules": [
+    "s/m/h/d units; optional whitespace; case-insensitive",
+    "fractional numbers allowed",
+    "min/max inclusive, checked for str and timedelta input",
+    "exact error messages for syntax, unknown unit and bounds",
+    "metavar DURATION"
+   ],
+   "public_api": [
+    "click.Duration",
+    "click.types.Duration"
+   ],
+   "files_touched": [
+    "src/click/types.py",
+    "src/click/__init__.py"
+   ],
+   "novelty_terms": [
+    "Duration"
+   ],
+   "novelty_argument": "No duration type exists in click.",
+   "difficulty": "medium"
+  },
+  {
+   "id": "default-subcommand",
+   "title": "Default subcommand for groups",
+   "feature_area": "command-groups",
+   "kind": "new-feature",
+   "summary": "Group(default_command='run') invokes the named subcommand when no subcommand is given, passing remaining arguments to it.",
+   "rationale": "Tools like 'tool' == 'tool serve' are common; click needs a custom Group today.",
+   "behaviour_rules": [
+    "used only when no subcommand token is present",
+    "unknown default name raises at registration",
+    "help marks the default command"
+   ],
+   "public_api": [
+    "click.Group(default_command=...)",
+    "Group.default_command"
+   ],
+   "files_touched": [
+    "src/click/core.py"
+   ],
+   "novelty_terms": [
+    "default_command",
+    "default_subcommand"
+   ],
+   "novelty_argument": "Not present on main; no open PR.",
+   "difficulty": "medium"
+  },
+  {
+   "id": "runner-invoke-context-settings",
+   "title": "CliRunner.invoke accepts context_settings",
+   "feature_area": "testing-utilities",
+   "kind": "new-feature",
+   "summary": "CliRunner.invoke gets a context_settings argument forwarded to the command's context.",
+   "rationale": "Lets tests set context options that cannot be passed as extra keyword arguments.",
+   "behaviour_rules": [
+    "settings merged into the root context"
+   ],
+   "public_api": [
+    "CliRunner.invoke(context_settings=...)"
+   ],
+   "files_touched": [
+    "src/click/testing.py"
+   ],
+   "novelty_terms": [
+    "context_settings"
+   ],
+   "novelty_argument": "Believed missing at 8.5.1.",
+   "difficulty": "easy"
+  },
+  {
+   "id": "custom-version-callback",
+   "title": "Version option whose output comes from a callback",
+   "feature_area": "other",
+   "kind": "new-feature",
+   "summary": "A --version option that produces its message from a user callback.",
+   "rationale": "version_option cannot cover every format.",
+   "behaviour_rules": [
+    "callback receives the context"
+   ],
+   "public_api": [
+    "click.custom_version_option"
+   ],
+   "files_touched": [
+    "src/click/decorators.py"
+   ],
+   "novelty_terms": [
+    "custom_version_option"
+   ],
+   "novelty_argument": "Believed missing.",
+   "difficulty": "easy"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+$ /workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-byte-size-type -a oracle -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-byte-size-type/oracle --no-delete -y -q
+  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:41 0:00:00
+
+adhoc • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 41s
+Results written to 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-byte-size-type/oracle/202
+6-12-01__15-52-34/result.json
+Inspect results by running `harbor view 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-byte-size-type/oracle`
+Share results by running `harbor upload 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-byte-size-type/oracle/202
+6-12-01__15-52-34`
+

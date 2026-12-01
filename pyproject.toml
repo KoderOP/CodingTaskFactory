@@ -1,0 +1,40 @@
+[project]
+name = "taskfactory"
+version = "0.1.0"
+description = "Coding Task Factory: generate Harbor feature tasks from pallets/click"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.6,<3",
+    "anthropic>=0.70",
+    "tomli-w>=1.0",
+]
+
+[project.optional-dependencies]
+harbor = ["harbor==0.25.*"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+tf = "taskfactory.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+taskfactory = ["templates/*", "prompts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = [".cache", "tasks", "fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
