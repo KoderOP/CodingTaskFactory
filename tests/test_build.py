@@ -162,6 +162,8 @@ class BudgetLLM(FakeLLM):
 def test_staged_build_routes_repairs(fake_env, monkeypatch):
     from taskfactory.schemas import Diagnosis, EditsOutput, SpecOutput, TestsOutput
 
+    monkeypatch.setattr(build_mod, "build_prompt", lambda p_, prop: "x" * 60_000)  # too big
+
     monkeypatch.setattr(build_mod, "load_prepare",
                         lambda p_: SimpleNamespace(base_commit="0" * 40, image="img", tag="8.5.1"))
     reports = iter([
@@ -192,6 +194,8 @@ def test_staged_build_routes_repairs(fake_env, monkeypatch):
 
 def test_staged_build_edit_error_regenerates_edits(fake_env, monkeypatch):
     from taskfactory.schemas import EditsOutput, SpecOutput, TestsOutput
+
+    monkeypatch.setattr(build_mod, "build_prompt", lambda p_, prop: "x" * 60_000)  # too big
 
     monkeypatch.setattr(build_mod, "load_prepare",
                         lambda p_: SimpleNamespace(base_commit="0" * 40, image="img", tag="8.5.1"))
@@ -387,3 +391,13 @@ def test_build_failure_snapshot_and_resume(fake_env, monkeypatch):
     result = build_mod.build(_rc(fake_env, llm), "demo-feature", resume=True)
     assert result["status"] == "ok" and result["resumed_after_loops"] == MAX_REPAIR_LOOPS
     assert llm.keys == []  # resumed from the snapshot, no new generation
+
+
+def test_choose_builder(fake_env, monkeypatch):
+    from types import SimpleNamespace as NS
+
+    rc = lambda budget: NS(llm=NS(input_budget=budget, overhead_tokens=lambda s: 300))  # noqa: E731
+    monkeypatch.setattr(build_mod, "build_prompt", lambda p_, prop: "x" * 30_000)  # ~10K tokens
+    assert build_mod.choose_builder(rc(None), fake_env, PROP) is build_mod.FullBuilder
+    assert build_mod.choose_builder(rc(137_500), fake_env, PROP) is build_mod.FullBuilder
+    assert build_mod.choose_builder(rc(4_400), fake_env, PROP) is build_mod.StagedBuilder

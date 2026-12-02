@@ -180,7 +180,13 @@ The six final tasks differ in kind:
   `GROQ_API_KEY`; neither is hard-coded. The `tf` CLI also reads these from a
   gitignored `.env` file at the repository root (template: `.env.example`).
   The brief named the Anthropic API; the project owner chose to use Groq
-  instead, and the Anthropic backend was replaced. **No LLM API key was
+  instead, and the Anthropic backend was replaced. A second live backend,
+  **Gemini**, uses Google's OpenAI-compatible endpoint through the `openai`
+  SDK (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TPM_LIMIT`). Both share one
+  code path: strict `json_schema` output with a JSON-mode fallback, then
+  pydantic validation. Groq can switch to the models in `TF_MODEL_FALLBACKS`
+  when a model's daily quota runs out; switches are logged in the run report
+  (`llm.model_switches`). **No LLM API key was
   available in the environment where the committed tasks were produced.** The pipeline was therefore run with
   the `replay` backend. The LLM role was played by Claude Code (same model,
   Opus 5.5), and its answers were recorded in `fixtures/llm/` in exactly the

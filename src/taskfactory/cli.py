@@ -30,6 +30,7 @@ def _main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("prepare", help="clone click, build base image, collect tests")
     s.add_argument("--tag", help="release tag (default: latest stable)")
     sub.add_parser("mine", help="static analysis -> repo map JSON")
+    sub.add_parser("models", help="list model ids the configured LLM key can use")
     s = sub.add_parser("propose", help="LLM proposes candidate features")
     s.add_argument("--count", type=int, default=5)
     s.add_argument("--candidates", type=int)
@@ -63,6 +64,12 @@ def _main(argv: list[str] | None = None) -> int:
     if a.cmd == "prepare":
         from .prepare import prepare
         out = prepare(rc.p, a.tag).model_dump()
+    elif a.cmd == "models":
+        from .llm import LLM
+
+        llm = LLM(rc.run_dir / "llm", listing=True)
+        out = {"backend": llm.backend, "configured_model": llm.model or None,
+               "models": llm.list_models()}
     elif a.cmd == "mine":
         from .mine import mine
         m = mine(rc.p)

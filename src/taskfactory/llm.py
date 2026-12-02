@@ -1,22 +1,28 @@
 """LLM access with schema-validated JSON output, retries and audit logging.
 
-Backends
---------
+Backends (``TF_LLM_BACKEND``)
+------------------------------
 ``groq`` (default)
-    Calls the Groq chat completions API through the official ``groq`` SDK.
-    Model from ``TF_MODEL``, key from ``GROQ_API_KEY`` (never hard-coded; put
-    it in ``.env`` at the repository root, see ``.env.example``). The request
-    uses JSON mode (``response_format={"type": "json_object"}``) and carries
-    the target JSON schema in the prompt; the reply is then validated with
-    pydantic, and on a validation failure the error is fed back and the call
-    retried.
+    Groq chat completions via the official ``groq`` SDK. Key ``GROQ_API_KEY``,
+    model ``GROQ_MODEL`` (or ``TF_MODEL``), per-minute limit ``GROQ_TPM_LIMIT``
+    (or ``TF_TPM_LIMIT``, default 8000). On a daily-quota 429 the next model of
+    ``TF_MODEL_FALLBACKS`` is used and the switch is logged.
+``gemini``
+    Google Gemini through its OpenAI-compatible endpoint (``openai`` SDK,
+    ``base_url`` = ``GEMINI_BASE_URL``). Key ``GEMINI_API_KEY``, model
+    ``GEMINI_MODEL``, per-minute limit ``GEMINI_TPM_LIMIT`` (from AI Studio;
+    ``0`` = unlimited), optional ``GEMINI_MODEL_FALLBACKS``.
 ``replay``
-    Reads recorded responses from ``fixtures/llm/<stage>/<key>.json``. Used for
-    reproducing the committed tasks without network/API access and in CI. The
-    recorded JSON goes through exactly the same pydantic validation.
+    Recorded responses from ``fixtures/llm/<stage>/<key>.json`` (no network).
 
-Every exchange (prompt, raw response, validation errors, token usage) is
-written to ``runs/<ts>/llm/NNN_<stage>_<key>.json``.
+Live backends request strict structured output (``json_schema`` with
+``strict: true``) and fall back to JSON mode if a model rejects it; the JSON
+schema is also in the system prompt, and every reply is validated with
+pydantic (schema failures are retried with the error fed back). Keys are read
+from the environment or the gitignored ``.env``; they are never hard-coded.
+
+Every exchange (prompt, raw response, validation errors, token usage, model)
+is written to ``runs/<ts>/llm/NNN_<stage>_<key>.json``.
 """
 
 from __future__ import annotations
@@ -34,6 +40,29 @@ from .util import log, now_iso, write_json
 T = TypeVar("T", bound=BaseModel)
 
 PLACEHOLDER_KEY = "your-groq-api-key-here"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+
+
+# Per-backend settings. ``legacy`` env names (TF_*) are honoured for groq only,
+# so a Groq model or limit in .env is never sent to Gemini by accident.
+BACKENDS: dict[str, dict[str, Any]] = {
+    "groq": {
+        "label": "Groq", "key_env": "GROQ_API_KEY", "placeholder": "your-groq-api-key-here",
+        "model_env": "GROQ_MODEL", "tpm_env": "GROQ_TPM_LIMIT", "default_tpm": 8000,
+        "fallbacks_env": "GROQ_MODEL_FALLBACKS", "legacy": True,
+        "example_model": "openai/gpt-oss-120b",
+    },
+    "gemini": {
+        "label": "Gemini", "key_env": "GEMINI_API_KEY", "placeholder": "your-gemini-api-key-here",
+        "model_env": "GEMINI_MODEL", "tpm_env": "GEMINI_TPM_LIMIT", "default_tpm": None,
+        "fallbacks_env": "GEMINI_MODEL_FALLBACKS", "legacy": False,
+        "example_model": "a model id from `tf models`",
+    },
+}
+
+
+def _daily_quota(message: str) -> bool:
+    return re.search(r"per ?day|PerDay|daily", message, re.I) is not None
 
 SYSTEM_PROMPT = (
     "You are a senior Python engineer generating evaluation tasks for AI coding agents "
@@ -114,32 +143,64 @@ class _Truncated(Exception):
 
 
 class LLM:
-    def __init__(self, log_dir: Path, backend: str | None = None, replay_dir: Path | None = None):
+    def __init__(self, log_dir: Path, backend: str | None = None, replay_dir: Path | None = None,
+                 listing: bool = False):
+        """``listing=True`` only needs the API key (used by ``tf models`` to help
+        choose the model and limit settings)."""
         self.backend = backend or os.environ.get("TF_LLM_BACKEND", "groq")
         self.log_dir = Path(log_dir)
         self.replay_dir = replay_dir
-        self.model = os.environ.get("TF_MODEL", "")
         self.seq = 0
-        self.usage = {"input_tokens": 0, "output_tokens": 0, "calls": 0, "schema_retries": 0}
+        self.usage: dict[str, Any] = {"input_tokens": 0, "output_tokens": 0, "calls": 0,
+                                      "schema_retries": 0, "model_switches": []}
         self._client = None
-        # Tokens-per-minute limit of the account/model. Every request must fit
-        # inside it, so prompts are sized from it (see ``input_budget``).
-        self.tpm = int(os.environ.get("TF_TPM_LIMIT", "8000"))
         self._remaining: int | None = None
-        self._json_schema_unsupported = False
         self._reset_at = 0.0
-        if self.backend == "groq":
-            if not self.model:
-                raise LLMError("TF_MODEL is not set (e.g. TF_MODEL=openai/gpt-oss-120b in .env)")
-            key = os.environ.get("GROQ_API_KEY", "")
-            if not key or key == PLACEHOLDER_KEY:
-                raise LLMError("GROQ_API_KEY is not set: put your key in .env (see .env.example)")
-        elif self.backend == "replay":
+        self._json_schema_unsupported: set[str] = set()
+        self.fallbacks: list[str] = []
+        if self.backend == "replay":
             if replay_dir is None or not Path(replay_dir).is_dir():
                 raise LLMError(f"replay directory not found: {replay_dir}")
-            self.model = "replay"  # no model is called; ignore TF_MODEL from .env
-        else:
-            raise LLMError(f"unknown TF_LLM_BACKEND {self.backend!r}")
+            self.model = "replay"  # no model is called; ignore model settings from .env
+            self.tpm = 0
+            return
+        if self.backend not in BACKENDS:
+            raise LLMError(f"unknown TF_LLM_BACKEND {self.backend!r} "
+                           f"(choose from {', '.join([*BACKENDS, 'replay'])})")
+        cfg = self.cfg = BACKENDS[self.backend]
+
+        def setting(name: str, legacy: str) -> str:
+            value = os.environ.get(cfg[name], "")
+            if not value and cfg["legacy"]:
+                value = os.environ.get(legacy, "")
+            return value.strip()
+
+        self.model = setting("model_env", "TF_MODEL")
+        key = os.environ.get(cfg["key_env"], "")
+        if not key or key == cfg["placeholder"]:
+            raise LLMError(f"{cfg['key_env']} is not set: put your key in .env "
+                           "(see .env.example)")
+        if listing:
+            self.tpm = 0
+            return
+        if not self.model:
+            raise LLMError(f"{cfg['model_env']} is not set (e.g. {cfg['model_env']}="
+                           f"{cfg['example_model']} in .env)")
+        # Tokens-per-minute limit of the account/model. Every request must fit
+        # inside it, so prompts are sized from it (see ``input_budget``).
+        tpm = setting("tpm_env", "TF_TPM_LIMIT")
+        if not tpm:
+            if cfg["default_tpm"] is None:
+                raise LLMError(f"{cfg['tpm_env']} is not set: use your per-minute token limit "
+                               "from the provider console (0 = no limit)")
+            tpm = str(cfg["default_tpm"])
+        try:
+            self.tpm = int(tpm)
+        except ValueError:
+            raise LLMError(f"{cfg['tpm_env']} must be an integer, got {tpm!r}") from None
+        fallbacks = setting("fallbacks_env", "TF_MODEL_FALLBACKS")
+        self.fallbacks = [m.strip() for m in fallbacks.split(",")
+                          if m.strip() and m.strip() != self.model]
 
     # -- budgets ----------------------------------------------------------------
     @property
@@ -236,23 +297,46 @@ class LLM:
             if not path.exists():
                 raise LLMError(f"no recorded response for {stage}/{key} at {path}")
             return path.read_text(encoding="utf-8"), {"input_tokens": 0, "output_tokens": 0}
-        return self._groq(messages, schema, max_tokens)
+        return self._chat(messages, schema, max_tokens)
 
-    def _groq(self, messages, schema, max_tokens):
+    def _make_client(self):
+        retries = int(os.environ.get("TF_LLM_MAX_RETRIES", "5"))  # SDK retries 429/5xx
+        if self.backend == "groq":
+            from groq import APIStatusError, Groq
+
+            return Groq(max_retries=retries), APIStatusError
+        from openai import APIStatusError, OpenAI
+
+        return (OpenAI(api_key=os.environ[self.cfg["key_env"]],
+                       base_url=os.environ.get("GEMINI_BASE_URL", GEMINI_BASE_URL),
+                       max_retries=retries), APIStatusError)
+
+    def _switch_model(self, reason: str) -> bool:
+        """Move to the next fallback model after a daily-quota error."""
+        if not self.fallbacks:
+            return False
+        old, self.model = self.model, self.fallbacks.pop(0)
+        self._remaining = None
+        self.usage["model_switches"].append({"time": now_iso(), "from": old, "to": self.model,
+                                             "reason": reason[:300]})
+        log.warning("daily quota exhausted for %s; switching to fallback model %s", old, self.model)
+        return True
+
+    def _chat(self, messages, schema, max_tokens):
+        """One chat-completions request (Groq or Gemini's OpenAI-compatible API)."""
         import time
 
-        from groq import APIStatusError, Groq
-
         if self._client is None:
-            # The SDK retries 429/5xx/connection errors with backoff.
-            self._client = Groq(max_retries=int(os.environ.get("TF_LLM_MAX_RETRIES", "5")))
+            self._client, self._status_error = self._make_client()
+        api_error = self._status_error
+        label = self.cfg["label"]
         system = self._system(schema)
         est = estimate_tokens(system) + sum(estimate_tokens(m["content"]) for m in messages)
         if self.tpm > 0:
             if est > self.tpm * 0.9:
                 raise LLMError(
                     f"prompt of ~{est} tokens does not fit the {self.tpm} tokens/minute limit "
-                    "(TF_TPM_LIMIT); raise the limit on a higher Groq tier"
+                    f"({self.cfg['tpm_env']}); raise the limit on a higher {label} tier"
                 )
             # Leave the rest of the per-minute window for the answer.
             max_tokens = max(1024, min(max_tokens, self.tpm - est - 200))
@@ -262,21 +346,13 @@ class LLM:
                 if wait > 0:
                     log.info("rate limit pacing: waiting %.1fs for the token window", wait)
                     time.sleep(wait)
-        kwargs: dict[str, Any] = {}
-        effort = os.environ.get("TF_REASONING_EFFORT", "low" if "gpt-oss" in self.model else "")
-        if effort:
-            kwargs["reasoning_effort"] = effort
-        # Strict structured outputs make the server enforce the schema; models
-        # without support fall back to plain JSON mode (pydantic still validates).
-        mode = os.environ.get("TF_JSON_MODE", "schema")
-        if self._json_schema_unsupported:
-            mode = "object"
-        response_format: dict[str, Any] = {"type": "json_object"}
-        if mode == "schema":
-            response_format = {"type": "json_schema", "json_schema": {
-                "name": schema.__name__, "strict": True, "schema": strict_schema(schema)}}
 
         def send(fmt: dict[str, Any]):
+            kwargs: dict[str, Any] = {}
+            effort = os.environ.get("TF_REASONING_EFFORT",
+                                    "low" if "gpt-oss" in self.model else "")
+            if effort:
+                kwargs["reasoning_effort"] = effort
             return self._client.chat.completions.with_raw_response.create(
                 model=self.model,
                 messages=[{"role": "system", "content": system}, *messages],
@@ -286,30 +362,40 @@ class LLM:
                 **kwargs,
             )
 
-        try:
+        while True:
+            # Strict structured outputs make the server enforce the schema; models
+            # without support fall back to plain JSON mode (pydantic still validates).
+            fmt: dict[str, Any] = {"type": "json_object"}
+            if (os.environ.get("TF_JSON_MODE", "schema") == "schema"
+                    and self.model not in self._json_schema_unsupported):
+                fmt = {"type": "json_schema", "json_schema": {
+                    "name": schema.__name__, "strict": True, "schema": strict_schema(schema)}}
             try:
-                raw_resp = send(response_format)
-            except APIStatusError as e:
-                if e.status_code == 400 and response_format["type"] == "json_schema" and (
-                    "json_schema" in str(e) or "response_format" in str(e)
-                ):
-                    log.warning("model rejected strict json_schema output; using JSON mode: %s",
-                                str(e)[:200])
-                    self._json_schema_unsupported = True
-                    raw_resp = send({"type": "json_object"})
-                else:
-                    raise
-        except APIStatusError as e:
-            if e.status_code == 413:
-                raise LLMError(f"request too large for the Groq tokens/minute limit: {e}") from e
-            if e.status_code == 429 and "per day" in str(e):
-                wait = re.search(r"try again in ([0-9hms.]+)", str(e))
-                raise LLMError(
-                    "Groq daily token quota (tokens per day) for this model is used up; "
-                    f"retry in {wait.group(1) if wait else 'a while'}, switch TF_MODEL, or "
-                    "upgrade the Groq tier"
-                ) from e
-            raise
+                try:
+                    raw_resp = send(fmt)
+                except api_error as e:
+                    if e.status_code == 400 and fmt["type"] == "json_schema":
+                        log.warning("%s rejected strict json_schema output; using JSON mode: %s",
+                                    self.model, str(e)[:200])
+                        self._json_schema_unsupported.add(self.model)
+                        raw_resp = send({"type": "json_object"})
+                    else:
+                        raise
+                break
+            except api_error as e:
+                if e.status_code == 413:
+                    raise LLMError(
+                        f"request too large for the {label} tokens/minute limit: {e}") from e
+                if e.status_code == 429 and _daily_quota(str(e)):
+                    if self._switch_model(str(e)):
+                        continue
+                    wait = re.search(r"try again in ([0-9hms.]+)", str(e))
+                    raise LLMError(
+                        f"{label} daily token quota (tokens per day) for this model is used up; "
+                        f"retry in {wait.group(1) if wait else 'a while'}, add fallback models "
+                        f"({self.cfg['fallbacks_env']}), or upgrade the {label} tier"
+                    ) from e
+                raise
         headers = raw_resp.headers
         resp = raw_resp.parse()
         try:
@@ -327,6 +413,12 @@ class LLM:
         if choice.finish_reason == "length":
             raise _Truncated(choice.message.content or "")
         return choice.message.content or "", usage
+
+    def list_models(self) -> list[str]:
+        """Model ids the configured key can use (for choosing GEMINI_MODEL etc.)."""
+        if self._client is None:
+            self._client, self._status_error = self._make_client()
+        return sorted(m.id.removeprefix("models/") for m in self._client.models.list().data)
 
     # -- helpers ----------------------------------------------------------------
     def _replay_path(self, stage: str, key: str) -> Path:

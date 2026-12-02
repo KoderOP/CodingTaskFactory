@@ -90,39 +90,45 @@ When it finishes, open the report:
 cat runs/*/report.md
 ```
 
-### Generate new tasks with a live AI model (Groq)
+### Generate new tasks with a live AI model (Groq or Gemini)
 
-1. Create your key at <https://console.groq.com/keys>.
-2. Put it in the **`.env` file at the repository root** (copy it from the template if it's
-   missing). `.env` is gitignored, so the key is never committed:
+All settings live in the **`.env` file at the repository root**. Create it from the template
+with `cp .env.example .env` if it's missing. `.env` is gitignored, so keys are never committed,
+and variables exported in your shell override it. Choose the backend with `TF_LLM_BACKEND`.
 
-   ```bash
-   cp .env.example .env      # only if .env does not exist yet
-   # then edit .env:
-   GROQ_API_KEY=your-groq-api-key-here   # <- replace with your key
-   TF_MODEL=openai/gpt-oss-120b         # any Groq model id your key can use
-   ```
+**Groq** (key: <https://console.groq.com/keys>)
 
-3. Run:
+```bash
+GROQ_API_KEY=your-groq-api-key-here                      # <- your key
+TF_MODEL=openai/gpt-oss-120b                             # a model id your key can use
+TF_TPM_LIMIT=8000                                        # free tier: 8000 tokens/minute
+TF_MODEL_FALLBACKS=qwen/qwen3.8-27b,openai/gpt-oss-20b   # used on daily-quota errors
+```
 
-   ```bash
-   make generate        # proposes 10 ideas, builds and validates 6 tasks
-   ```
+**Gemini** (key: <https://aistudio.google.com/apikey>), via Gemini's OpenAI-compatible endpoint:
 
-Variables already exported in your shell override `.env`.
+```bash
+GEMINI_API_KEY=your-gemini-api-key-here    # <- your key
+GEMINI_MODEL=...                           # pick one from: TF_LLM_BACKEND=gemini .venv/bin/tf models
+GEMINI_TPM_LIMIT=...                       # your per-minute token limit from AI Studio (0 = none)
+```
 
-**Groq free tier.** The free tier allows 8,000 tokens per minute and 200,000 tokens per day
-per model. The pipeline adapts automatically (`TF_TPM_LIMIT=8000` by default):
+Then run:
 
-- prompts are kept under the per-minute cap;
-- calls are paced using Groq's rate-limit headers;
-- proposals come in small batches;
-- builds use small staged calls on verbatim code excerpts.
+```bash
+TF_LLM_BACKEND=gemini make generate    # or groq; proposes 10 ideas, builds and validates 6 tasks
+.venv/bin/tf models                    # list the models your key can use
+```
 
-A full 6-task run still needs roughly 300-500K tokens, which is more than one free-tier day
-for one model. Run it over several days, or set `TF_TPM_LIMIT` to your plan's limit (or `0`
-for unlimited) on a paid tier. See [docs/TECHNICAL.md](docs/TECHNICAL.md) §6b for details and
-the results of the first live attempt.
+**How the limits are used.** Each request gets at most 55% of the per-minute limit, leaving
+the rest for the answer. A build uses the single-call, full-context path (whole source
+files, about 45K tokens) whenever that fits. Otherwise it uses small staged calls on verbatim
+code excerpts. Groq's free tier (8,000 tokens/minute, 200,000 tokens/day per model)
+therefore always takes the staged path. On a daily-quota error the next model in
+`TF_MODEL_FALLBACKS` takes over, and the switch is logged in the run report. A typical Gemini
+AI Studio limit is large enough for the full-context path.
+
+See [docs/TECHNICAL.md](docs/TECHNICAL.md) §6b for the live-run results.
 
 ### Run it all inside a container
 
@@ -275,7 +281,8 @@ tools/export_fixture.py helper for recording fixtures
 ## Tools and models used
 
 - **Claude Code** (Anthropic): built the pipeline and authored the recorded sample tasks
-- **Groq API** (model set with `TF_MODEL`, key in `.env`): the live generation path
+- **Groq API** and **Gemini API** (OpenAI-compatible endpoint): the live generation backends,
+  configured in `.env`
 - **Harbor 0.25.x**: task format, linting and evaluation
 - **Docker, pytest, git, gh CLI**
 

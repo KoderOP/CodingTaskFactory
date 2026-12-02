@@ -587,6 +587,18 @@ def prune_tests(test_code: str, failing: list[str], ids: list[str]) -> tuple[str
     return "".join(lines), sorted(doomed & {n for n in by_func})
 
 
+def choose_builder(rc: RunContext, p: Paths, prop: FeatureProposal) -> type:
+    """FullBuilder (one call with whole source files) whenever that prompt fits the
+    backend's per-request budget; StagedBuilder (small calls on excerpts) otherwise."""
+    from .llm import estimate_tokens
+
+    budget = rc.llm.input_budget
+    if budget is None:
+        return FullBuilder
+    need = estimate_tokens(build_prompt(p, prop)) + rc.llm.overhead_tokens(BuildOutput)
+    return FullBuilder if need <= budget else StagedBuilder
+
+
 # -- stage entry point ---------------------------------------------------------------
 def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
           extra_feedback: str | None = None, resume: bool = False) -> dict[str, Any]:
@@ -597,8 +609,9 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
     out_dir = p.builds / task_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    builder_cls = FullBuilder if rc.llm.input_budget is None else StagedBuilder
+    builder_cls = choose_builder(rc, p, prop)
     builder = builder_cls(rc, p, prop, task_id)
+    log.info("build %s: using %s", task_id, builder_cls.__name__)
     resumed_from = 0
     if resume:
         snap_path = out_dir / "last_attempt.json"

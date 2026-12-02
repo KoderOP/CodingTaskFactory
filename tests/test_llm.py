@@ -47,8 +47,10 @@ def test_strict_schema_keeps_fields_named_title():
 
 
 def test_groq_backend_requires_model_and_key(monkeypatch, tmp_path):
-    monkeypatch.delenv("TF_MODEL", raising=False)
-    with pytest.raises(LLMError, match="TF_MODEL"):
+    for var in ("TF_MODEL", "GROQ_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    with pytest.raises(LLMError, match="GROQ_MODEL is not set"):
         LLM(tmp_path, backend="groq")
     monkeypatch.setenv("TF_MODEL", "llama-3.3-70b-versatile")
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
@@ -126,15 +128,22 @@ class _FakeCompletions:
         return reply if isinstance(reply, _Raw) else _Raw(reply)
 
 
-def _groq_llm(monkeypatch, tmp_path, replies, model="llama-x", tpm="0"):
+def _groq_llm(monkeypatch, tmp_path, replies, model="llama-x", tpm="0", fallbacks=""):
     from types import SimpleNamespace as NS
+
+    for var in ("GROQ_MODEL", "GROQ_TPM_LIMIT", "GROQ_MODEL_FALLBACKS"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("TF_MODEL_FALLBACKS", fallbacks)
 
     monkeypatch.setenv("TF_MODEL", model)
     monkeypatch.setenv("GROQ_API_KEY", "test")
     monkeypatch.setenv("TF_TPM_LIMIT", tpm)
+    from groq import APIStatusError
+
     llm = LLM(tmp_path, backend="groq")
     completions = _FakeCompletions(replies)
     llm._client = NS(chat=NS(completions=completions))
+    llm._status_error = APIStatusError
     return llm, completions
 
 
@@ -263,8 +272,128 @@ def test_groq_daily_quota_message(monkeypatch, tmp_path):
                              response=httpx.Response(429, request=req), body=None)
 
     completions.with_raw_response.create = create
-    with pytest.raises(LLMError, match=r"daily token quota.*retry in 6m31.8s"):
+    with pytest.raises(LLMError, match=r"Groq daily token quota.*retry in 6m31.8s"):
         llm.structured("propose", "c", "p", ProposalBatch)
+
+
+def _daily_quota_error():
+    import httpx
+    from groq import RateLimitError
+
+    req = httpx.Request("POST", "https://api.groq.com")
+    return RateLimitError("Rate limit reached ... on tokens per day (TPD): Limit 200000. "
+                          "Please try again in 6m31.8s.",
+                          response=httpx.Response(429, request=req), body=None)
+
+
+def test_groq_switches_to_fallback_models_on_daily_quota(monkeypatch, tmp_path):
+    llm, completions = _groq_llm(
+        monkeypatch, tmp_path, [], model="openai/gpt-oss-120b", tpm="8000",
+        fallbacks="qwen/qwen3.8-27b, openai/gpt-oss-20b")
+    assert llm.fallbacks == ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+    seen = []
+
+    def create(**kwargs):
+        seen.append(kwargs["model"])
+        if kwargs["model"] != "openai/gpt-oss-20b":
+            raise _daily_quota_error()
+        return _Raw('{"proposals": []}')
+
+    completions.with_raw_response.create = create
+    llm.structured("propose", "c", "p", ProposalBatch)
+    assert seen == ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+    assert llm.model == "openai/gpt-oss-20b"
+    assert [(s["from"], s["to"]) for s in llm.usage["model_switches"]] == [
+        ("openai/gpt-oss-120b", "qwen/qwen3.8-27b"), ("qwen/qwen3.8-27b", "openai/gpt-oss-20b")]
+    record = json.loads(next((tmp_path).glob("*.json")).read_text())
+    assert record["model"] == "openai/gpt-oss-20b"  # the log names the model that answered
+
+
+def test_groq_fallbacks_exhausted(monkeypatch, tmp_path):
+    llm, completions = _groq_llm(monkeypatch, tmp_path, [], model="a", tpm="8000",
+                                 fallbacks="b")
+
+    def create(**kwargs):
+        raise _daily_quota_error()
+
+    completions.with_raw_response.create = create
+    with pytest.raises(LLMError, match="daily token quota.*TF_MODEL_FALLBACKS|daily token quota"):
+        llm.structured("propose", "c", "p", ProposalBatch)
+    assert llm.model == "b"
+
+
+def _gemini_env(monkeypatch, **overrides):
+    env = {"GEMINI_API_KEY": "g-key", "GEMINI_MODEL": "gemini-test", "GEMINI_TPM_LIMIT": "250000",
+           "TF_MODEL": "openai/gpt-oss-120b", "TF_TPM_LIMIT": "8000"}
+    env.update(overrides)
+    for k, v in env.items():
+        if v is None:
+            monkeypatch.delenv(k, raising=False)
+        else:
+            monkeypatch.setenv(k, v)
+
+
+def test_gemini_config_is_independent_of_groq_settings(monkeypatch, tmp_path):
+    _gemini_env(monkeypatch)
+    llm = LLM(tmp_path, backend="gemini")
+    assert llm.model == "gemini-test"          # not TF_MODEL (a Groq model)
+    assert llm.tpm == 250000                   # not TF_TPM_LIMIT (Groq's 8000)
+    assert llm.input_budget == int(250000 * 0.55)
+
+
+@pytest.mark.parametrize(("overrides", "message"), [
+    ({"GEMINI_MODEL": None}, "GEMINI_MODEL is not set"),
+    ({"GEMINI_API_KEY": "your-gemini-api-key-here"}, "GEMINI_API_KEY is not set"),
+    ({"GEMINI_TPM_LIMIT": None}, "GEMINI_TPM_LIMIT is not set"),
+    ({"GEMINI_TPM_LIMIT": "lots"}, "must be an integer"),
+])
+def test_gemini_config_errors(monkeypatch, tmp_path, overrides, message):
+    _gemini_env(monkeypatch, **overrides)
+    with pytest.raises(LLMError, match=message):
+        LLM(tmp_path, backend="gemini")
+
+
+def test_gemini_client_uses_openai_compatible_endpoint(monkeypatch, tmp_path):
+    from openai import APIStatusError, OpenAI
+
+    _gemini_env(monkeypatch, GEMINI_TPM_LIMIT="0")
+    llm = LLM(tmp_path, backend="gemini")
+    assert llm.input_budget is None
+    client, err = llm._make_client()
+    assert isinstance(client, OpenAI) and err is APIStatusError
+    assert str(client.base_url) == "https://generativelanguage.googleapis.com/v1beta/openai/"
+    assert client.api_key == "g-key"
+
+
+def test_gemini_any_400_on_json_schema_falls_back(monkeypatch, tmp_path):
+    from types import SimpleNamespace as NS
+
+    import httpx
+    from openai import APIStatusError, BadRequestError
+
+    _gemini_env(monkeypatch)
+    llm = LLM(tmp_path, backend="gemini")
+    completions = _FakeCompletions(['{"proposals": []}'])
+    real = completions._create
+
+    def create(**kwargs):
+        if kwargs["response_format"]["type"] == "json_schema":
+            req = httpx.Request("POST", "https://example.test")
+            raise BadRequestError("Invalid JSON payload received.",
+                                  response=httpx.Response(400, request=req), body=None)
+        return real(**kwargs)
+
+    completions.with_raw_response.create = create
+    llm._client, llm._status_error = NS(chat=NS(completions=completions)), APIStatusError
+    llm.structured("propose", "c", "p", ProposalBatch)
+    assert completions.calls[0]["response_format"] == {"type": "json_object"}
+    assert "reasoning_effort" not in completions.calls[0]
+    assert "gemini-test" in llm._json_schema_unsupported
+
+
+def test_unknown_backend(tmp_path):
+    with pytest.raises(LLMError, match="choose from groq, gemini, replay"):
+        LLM(tmp_path, backend="nope")
 
 
 def test_logs_never_overwrite(tmp_path):
@@ -275,3 +404,12 @@ def test_logs_never_overwrite(tmp_path):
         llm = LLM(tmp_path / "log", backend="replay", replay_dir=tmp_path / "fixtures")
         llm.structured("propose", "candidates", "p", ProposalBatch)
     assert len(list((tmp_path / "log").glob("*.json"))) == 2
+
+
+def test_listing_only_needs_the_key(monkeypatch, tmp_path):
+    _gemini_env(monkeypatch, GEMINI_MODEL=None, GEMINI_TPM_LIMIT=None)
+    llm = LLM(tmp_path, backend="gemini", listing=True)
+    assert llm.model == "" and llm.input_budget is None
+    _gemini_env(monkeypatch, GEMINI_API_KEY="your-gemini-api-key-here")
+    with pytest.raises(LLMError, match="GEMINI_API_KEY is not set"):
+        LLM(tmp_path, backend="gemini", listing=True)
