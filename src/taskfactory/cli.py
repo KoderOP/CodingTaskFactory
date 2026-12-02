@@ -42,6 +42,7 @@ def _main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("package", help="emit the Harbor task folder")
     s.add_argument("id")
     s.add_argument("--no-lint", action="store_true")
+    s.add_argument("--name", help="task folder suffix (default: the proposal id)")
     s = sub.add_parser("validate", help="harbor nop/oracle runs")
     s.add_argument("id", nargs="?")
     s.add_argument("--all", action="store_true")
@@ -85,7 +86,7 @@ def _main(argv: list[str] | None = None) -> int:
         out.pop("history", None)
     elif a.cmd == "package":
         from .package import package
-        out = {"task_dir": str(package(rc, a.id, lint=not a.no_lint))}
+        out = {"task_dir": str(package(rc, a.id, lint=not a.no_lint, name=a.name))}
     elif a.cmd in ("validate", "mutate"):
         from .mutate import run_mutation
         from .validate import task_dirs, validate_task

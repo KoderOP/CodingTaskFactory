@@ -93,7 +93,9 @@ def task_toml(task_id: str, prop, verdict, build, state) -> dict[str, Any]:
     }
 
 
-def package(rc: RunContext, task_id: str, lint: bool = True) -> Path:
+def package(rc: RunContext, task_id: str, lint: bool = True, name: str | None = None) -> Path:
+    """Write ``tasks/click-<name or task_id>``; ``name`` keeps e.g. a live-generated
+    variant from overwriting an existing task with the same proposal id."""
     p = rc.p
     state = load_prepare(p)
     prop, verdict = load_proposal(p, task_id)
@@ -102,7 +104,7 @@ def package(rc: RunContext, task_id: str, lint: bool = True) -> Path:
     if build.get("status") != "ok":
         raise SystemExit(f"task {task_id} has no successful build")
 
-    dest = p.tasks / f"click-{task_id}"
+    dest = p.tasks / f"click-{name or task_id}"
     if dest.exists():
         shutil.rmtree(dest)
     (dest / "environment").mkdir(parents=True)
@@ -120,7 +122,13 @@ def package(rc: RunContext, task_id: str, lint: bool = True) -> Path:
     write_json(dest / "tests" / "pass_to_pass.json", load_pass_to_pass(p))
     for script in (dest / "solution" / "solve.sh", dest / "tests" / "test.sh"):
         script.chmod(0o755)
-    (dest / "task.toml").write_text(tomli_w.dumps(task_toml(task_id, prop, verdict, build, state)))
+    config = task_toml(task_id, prop, verdict, build, state)
+    if name:
+        config["task"]["name"] = f"{TASK_ORG}/click-{name}"
+    config["metadata"]["generated_by"] = {
+        "backend": build.get("llm_backend", "unknown"), "model": build.get("llm_model", "unknown"),
+        "builder": build.get("builder", "unknown")}
+    (dest / "task.toml").write_text(tomli_w.dumps(config))
 
     if lint:
         proc = run([harbor_bin(), "lint", "--json", str(dest)], check=False)

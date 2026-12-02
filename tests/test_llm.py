@@ -413,3 +413,36 @@ def test_listing_only_needs_the_key(monkeypatch, tmp_path):
     _gemini_env(monkeypatch, GEMINI_API_KEY="your-gemini-api-key-here")
     with pytest.raises(LLMError, match="GEMINI_API_KEY is not set"):
         LLM(tmp_path, backend="gemini", listing=True)
+
+
+def test_gemini_overload_retries_then_switches(monkeypatch, tmp_path):
+    import time
+    from types import SimpleNamespace as NS
+
+    import httpx
+    from openai import APIStatusError, InternalServerError
+
+    _gemini_env(monkeypatch, GEMINI_MODEL_FALLBACKS="gemini-backup")
+    monkeypatch.setenv("TF_OVERLOAD_RETRIES", "2")
+    sleeps = []
+    monkeypatch.setattr(time, "sleep", lambda s: sleeps.append(s))
+    llm = LLM(tmp_path, backend="gemini")
+    completions = _FakeCompletions(['{"proposals": []}'])
+    real = completions._create
+    seen = []
+
+    def create(**kwargs):
+        seen.append(kwargs["model"])
+        if kwargs["model"] == "gemini-test":
+            req = httpx.Request("POST", "https://example.test")
+            raise InternalServerError("high demand", response=httpx.Response(503, request=req),
+                                      body=None)
+        return real(**kwargs)
+
+    completions.with_raw_response.create = create
+    llm._client, llm._status_error = NS(chat=NS(completions=completions)), APIStatusError
+    llm.structured("propose", "c", "p", ProposalBatch)
+    assert seen == ["gemini-test"] * 3 + ["gemini-backup"]
+    assert sleeps == [20.0, 40.0]
+    assert llm.usage["model_switches"][0]["to"] == "gemini-backup"
+    assert completions.calls[0]["max_completion_tokens"] > 16384  # gemini default 65536 (capped by TPM)

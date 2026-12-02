@@ -49,13 +49,15 @@ BACKENDS: dict[str, dict[str, Any]] = {
     "groq": {
         "label": "Groq", "key_env": "GROQ_API_KEY", "placeholder": "your-groq-api-key-here",
         "model_env": "GROQ_MODEL", "tpm_env": "GROQ_TPM_LIMIT", "default_tpm": 8000,
-        "fallbacks_env": "GROQ_MODEL_FALLBACKS", "legacy": True,
+        "fallbacks_env": "GROQ_MODEL_FALLBACKS", "legacy": True, "max_tokens": 16384,
         "example_model": "openai/gpt-oss-120b",
     },
     "gemini": {
         "label": "Gemini", "key_env": "GEMINI_API_KEY", "placeholder": "your-gemini-api-key-here",
         "model_env": "GEMINI_MODEL", "tpm_env": "GEMINI_TPM_LIMIT", "default_tpm": None,
         "fallbacks_env": "GEMINI_MODEL_FALLBACKS", "legacy": False,
+        # Thinking tokens count against the output budget; Gemini allows 64K.
+        "max_tokens": 65536,
         "example_model": "a model id from `tf models`",
     },
 }
@@ -232,7 +234,10 @@ class LLM:
         max_tokens: int | None = None,
     ) -> T:
         """Return a validated ``schema`` instance for ``prompt``."""
-        max_tokens = max_tokens or int(os.environ.get("TF_MAX_TOKENS", "16384"))
+        default_max = getattr(self, "cfg", {}).get("max_tokens", 16384)
+        max_tokens = max_tokens or int(
+            os.environ.get(f"{self.backend.upper()}_MAX_TOKENS")
+            or os.environ.get("TF_MAX_TOKENS") or default_max)
         messages: list[dict[str, Any]] = [{"role": "user", "content": prompt}]
         last_error = ""
         for attempt in range(1, max_retries + 1):
@@ -319,7 +324,8 @@ class LLM:
         self._remaining = None
         self.usage["model_switches"].append({"time": now_iso(), "from": old, "to": self.model,
                                              "reason": reason[:300]})
-        log.warning("daily quota exhausted for %s; switching to fallback model %s", old, self.model)
+        log.warning("%s unavailable (%s); switching to fallback model %s", old,
+                    reason.split(":")[0][:60], self.model)
         return True
 
     def _chat(self, messages, schema, max_tokens):
@@ -362,6 +368,7 @@ class LLM:
                 **kwargs,
             )
 
+        overloaded = 0
         while True:
             # Strict structured outputs make the server enforce the schema; models
             # without support fall back to plain JSON mode (pydantic still validates).
@@ -386,6 +393,19 @@ class LLM:
                 if e.status_code == 413:
                     raise LLMError(
                         f"request too large for the {label} tokens/minute limit: {e}") from e
+                if e.status_code == 503:
+                    # "Model overloaded": wait patiently, then try a fallback model.
+                    overloaded += 1
+                    if overloaded <= int(os.environ.get("TF_OVERLOAD_RETRIES", "3")):
+                        wait = 20.0 * overloaded
+                        log.warning("%s is overloaded (503); retrying in %.0fs", self.model, wait)
+                        time.sleep(wait)
+                        continue
+                    if self._switch_model(f"503 overloaded: {e}"):
+                        overloaded = 0
+                        continue
+                    raise LLMError(f"{label} model {self.model} stayed overloaded (503); try "
+                                   "again later or set a fallback model") from e
                 if e.status_code == 429 and _daily_quota(str(e)):
                     if self._switch_model(str(e)):
                         continue
