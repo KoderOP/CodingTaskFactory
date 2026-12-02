@@ -1,8 +1,5 @@
-$ harbor run -p /workspaces/CodingTaskFactory/tasks/click-command-aliases -a nop -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/nop --no-delete -y -q
-Tip: There are many benchmarks available in Harbor's registry.
-Run `harbor datasets list` to see all available datasets.
-
-  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:44 0:00:00
+$ /workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-command-aliases -a nop -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/nop --no-delete -y -q
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:42 0:00:00
 
 adhoc • nop
 ┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
@@ -18,13 +15,13 @@ adhoc • nop
 └────────┴───────┘
 
 Job Info
-Total runtime: 44s
+Total runtime: 42s
 Results written to 
 /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/nop/2026-
-12-01__16-19-06/result.json
+12-02__16-06-41/result.json
 Inspect results by running `harbor view 
 /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/nop`
 Share results by running `harbor upload 
 /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/nop/2026-
-12-01__16-19-06`
+12-02__16-06-41`
 

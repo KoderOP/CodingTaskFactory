@@ -1,6 +1,6 @@
 {
   "task": "click-command-aliases",
-  "mutated_at": "2026-12-01T16:13:08+00:00",
+  "mutated_at": "2026-12-02T16:08:37+00:00",
   "candidates": 43,
   "mutants": [
     {
@@ -11,7 +11,8 @@
       "description": "alter string ' is already used by command '",
       "index": 13579,
       "killed": true,
-      "failing_tests": 2
+      "failing_tests": 2,
+      "source": "f\"Alias {alias!r} of command {name!r} is already used by\""
     },
     {
       "id": "M02",
@@ -21,7 +22,8 @@
       "description": "replace if-body with pass",
       "index": 1089,
       "killed": true,
-      "failing_tests": 10
+      "failing_tests": 10,
+      "source": "if cmd is None:"
     },
     {
       "id": "M03",
@@ -31,7 +33,8 @@
       "description": "remove `not`",
       "index": 9966,
       "killed": true,
-      "failing_tests": 21
+      "failing_tests": 21,
+      "source": "if any(not isinstance(a, str) or not a for a in aliases):"
     },
     {
       "id": "M04",
@@ -41,7 +44,8 @@
       "description": "Eq -> NotEq",
       "index": 10416,
       "killed": true,
-      "failing_tests": 3
+      "failing_tests": 3,
+      "source": "if other_name == name or other is cmd:"
     },
     {
       "id": "M05",
@@ -51,7 +55,8 @@
       "description": "negate if-condition",
       "index": 2854,
       "killed": true,
-      "failing_tests": 2
+      "failing_tests": 2,
+      "source": "if aliases:"
     },
     {
       "id": "M06",
@@ -61,7 +66,8 @@
       "description": "return None instead of value",
       "index": 1090,
       "killed": true,
-      "failing_tests": 5
+      "failing_tests": 5,
+      "source": "return cmd"
     },
     {
       "id": "M07",
@@ -71,7 +77,8 @@
       "description": "and <-> or",
       "index": 4532,
       "killed": true,
-      "failing_tests": 24
+      "failing_tests": 24,
+      "source": "aliases = list(aliases or ())"
     },
     {
       "id": "M08",
@@ -81,7 +88,8 @@
       "description": "alter string ' of command '",
       "index": 13577,
       "killed": true,
-      "failing_tests": 2
+      "failing_tests": 2,
+      "source": "f\"Alias {alias!r} of command {name!r} is already used by\""
     },
     {
       "id": "M09",
@@ -91,7 +99,8 @@
       "description": "replace if-body with pass",
       "index": 8187,
       "killed": true,
-      "failing_tests": 1
+      "failing_tests": 1,
+      "source": "if self.get_command(ctx, name) is cmd:"
     },
     {
       "id": "M10",
@@ -101,7 +110,8 @@
       "description": "remove `not`",
       "index": 9967,
       "killed": true,
-      "failing_tests": 21
+      "failing_tests": 21,
+      "source": "if any(not isinstance(a, str) or not a for a in aliases):"
     },
     {
       "id": "M11",
@@ -111,7 +121,8 @@
       "description": "Is -> IsNot",
       "index": 10746,
       "killed": true,
-      "failing_tests": 4
+      "failing_tests": 4,
+      "source": "if self.get_command(ctx, name) is cmd:"
     },
     {
       "id": "M12",
@@ -121,7 +132,8 @@
       "description": "negate if-condition",
       "index": 1089,
       "killed": true,
-      "failing_tests": 11
+      "failing_tests": 11,
+      "source": "if cmd is None:"
     }
   ],
   "killed": 12,

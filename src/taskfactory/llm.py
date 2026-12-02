@@ -137,7 +137,7 @@ class LLM:
         elif self.backend == "replay":
             if replay_dir is None or not Path(replay_dir).is_dir():
                 raise LLMError(f"replay directory not found: {replay_dir}")
-            self.model = self.model or "replay"
+            self.model = "replay"  # no model is called; ignore TF_MODEL from .env
         else:
             raise LLMError(f"unknown TF_LLM_BACKEND {self.backend!r}")
 

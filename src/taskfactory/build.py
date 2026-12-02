@@ -84,7 +84,11 @@ def apply_edits(root: Path, edits: list[Any]) -> list[str]:
     touched = []
     for i, e in enumerate(edits):
         for name in PROTECTED_METHODS:
-            if re.search(rf"def {name}\b", e.search) or re.search(rf"def {name}\b", e.replace):
+            # Only changing an EXISTING method is blocked (the search text is part
+            # of it); a new class may define its own to_info_dict().
+            m = re.search(rf"def {name}\b", e.search)
+            # Context lines that reappear unchanged in `replace` are fine.
+            if m and e.search[m.start():] not in e.replace:
                 raise EditError(
                     f"edit {i}: do not modify {name}(): click's existing tests compare its "
                     "output exactly, so any change breaks them. Implement the feature "

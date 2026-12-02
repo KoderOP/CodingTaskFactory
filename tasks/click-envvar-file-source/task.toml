@@ -46,7 +46,7 @@ fail_to_pass_count = 28
 pass_to_pass_count = 2434
 repair_loops = 0
 max_repair_loops = 4
-packaged_at = "2026-12-01T16:13:21+00:00"
+packaged_at = "2026-12-02T16:08:51+00:00"
 
 [metadata.fingerprint]
 area = "value-sources"
@@ -108,7 +108,7 @@ text_tokens = [
 
 [metadata.novelty_check]
 novel = true
-checked_at = "2026-12-01T16:04:26+00:00"
+checked_at = "2026-12-02T15:59:37+00:00"
 refs_searched = [
     "origin/main",
 ]

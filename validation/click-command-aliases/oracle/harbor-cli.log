@@ -1,4 +1,4 @@
-$ harbor run -p /workspaces/CodingTaskFactory/tasks/click-command-aliases -a oracle -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/oracle --no-delete -y -q
+$ /workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-command-aliases -a oracle -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/oracle --no-delete -y -q
   1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:41 0:00:00
 
 adhoc • oracle
@@ -18,10 +18,10 @@ Job Info
 Total runtime: 41s
 Results written to 
 /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/oracle/20
-26-12-01__16-19-59/result.json
+26-12-02__16-07-30/result.json
 Inspect results by running `harbor view 
 /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/oracle`
 Share results by running `harbor upload 
 /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-command-aliases/oracle/20
-26-12-01__16-19-59`
+26-12-02__16-07-30`
 

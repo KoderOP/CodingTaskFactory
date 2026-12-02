@@ -276,11 +276,27 @@ def test_units_matching_output(tmp_path):
     assert found == ["Group.parse_args", "Group.invoke"]
 
 
-def test_apply_rejects_protected_methods(tree):
-    edit = FileEdit(path="src/click/a.py", search="y = 2\n",
-                    replace="y = 2\ndef to_info_dict(self):\n    return {}\n")
+def test_apply_rejects_editing_existing_protected_method(tree):
+    (tree / "src/click/a.py").write_text("class A:\n    def to_info_dict(self):\n        return {}\n")
+    edit = FileEdit(path="src/click/a.py", search="    def to_info_dict(self):\n        return {}\n",
+                    replace="    def to_info_dict(self):\n        return {'x': 1}\n")
     with pytest.raises(EditError, match="do not modify to_info_dict"):
         apply_edits(tree, [edit])
+
+
+def test_apply_allows_unchanged_to_info_dict_as_context(tree):
+    (tree / "src/click/a.py").write_text("x = 1\n\ndef to_info_dict(self):\n    return {}\n")
+    edit = FileEdit(path="src/click/a.py", search="x = 1\n\ndef to_info_dict(self):\n",
+                    replace="x = 2\n\ndef to_info_dict(self):\n")
+    apply_edits(tree, [edit])
+    assert (tree / "src/click/a.py").read_text().startswith("x = 2")
+
+
+def test_apply_allows_new_class_with_to_info_dict(tree):
+    edit = FileEdit(path="src/click/a.py", search="y = 2\n",
+                    replace="y = 2\nclass New:\n    def to_info_dict(self):\n        return {}\n")
+    apply_edits(tree, [edit])
+    assert "class New" in (tree / "src/click/a.py").read_text()
 
 
 @pytest.mark.parametrize(("raw", "expected"), [

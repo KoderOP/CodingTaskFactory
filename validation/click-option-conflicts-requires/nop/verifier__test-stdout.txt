@@ -36,7 +36,7 @@ ssssssss..................ss............................................ [ 66%]
 =================================== FAILURES ===================================
 ____________________________ test_conflict_rejected ____________________________
 
-runner = <click.testing.CliRunner object at 0x7be356656540>
+runner = <click.testing.CliRunner object at 0x78fa33249a60>
 
     def test_conflict_rejected(runner):
 >       cli = make_cli(json={"conflicts_with": ["as_yaml"]})
@@ -52,7 +52,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be356654140>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d783410>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -94,7 +94,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ________________ test_conflict_is_symmetric_when_declared_once _________________
 
-runner = <click.testing.CliRunner object at 0x7be3503fc470>
+runner = <click.testing.CliRunner object at 0x78fa2d0c02c0>
 
     def test_conflict_is_symmetric_when_declared_once(runner):
 >       cli = make_cli(json={"conflicts_with": "as_yaml"})
@@ -110,7 +110,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be3503fd160>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d0c1730>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -152,7 +152,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ___________________ test_conflicting_options_alone_are_fine ____________________
 
-runner = <click.testing.CliRunner object at 0x7be3503fdc10>
+runner = <click.testing.CliRunner object at 0x78fa2d0c1f70>
 
     def test_conflicting_options_alone_are_fine(runner):
 >       cli = make_cli(json={"conflicts_with": ["as_yaml"]})
@@ -168,7 +168,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be3503fe5a0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d0c29f0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -210,7 +210,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ____________________________ test_requires_missing _____________________________
 
-runner = <click.testing.CliRunner object at 0x7be356654aa0>
+runner = <click.testing.CliRunner object at 0x78fa2d7827e0>
 
     def test_requires_missing(runner):
 >       cli = make_cli(json={"requires": ["output"]})
@@ -226,7 +226,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be356656540>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7095e0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -268,7 +268,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'requ
 src/click/core.py:3004: TypeError
 ___________________________ test_requires_satisfied ____________________________
 
-runner = <click.testing.CliRunner object at 0x7be3503fd910>
+runner = <click.testing.CliRunner object at 0x78fa2d0c1e80>
 
     def test_requires_satisfied(runner):
 >       cli = make_cli(json={"requires": "output"})
@@ -284,7 +284,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be3503fe420>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d0c2c30>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -326,7 +326,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'requ
 src/click/core.py:3004: TypeError
 _________________ test_requires_not_checked_when_option_absent _________________
 
-runner = <click.testing.CliRunner object at 0x7be3503fe930>
+runner = <click.testing.CliRunner object at 0x78fa2d0c2e10>
 
     def test_requires_not_checked_when_option_absent(runner):
 >       cli = make_cli(json={"requires": ["output"]})
@@ -342,7 +342,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be3503ff440>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d0c3cb0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -384,7 +384,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'requ
 src/click/core.py:3004: TypeError
 ___________________ test_default_does_not_count_as_provided ____________________
 
-runner = <click.testing.CliRunner object at 0x7be3503fff20>
+runner = <click.testing.CliRunner object at 0x78fa2d0c23c0>
 
     def test_default_does_not_count_as_provided(runner):
 >       cli = make_cli(
@@ -402,7 +402,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be3503fe0c0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d0c2630>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -444,7 +444,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ____________________ test_default_does_not_satisfy_requires ____________________
 
-runner = <click.testing.CliRunner object at 0x7be3503ff110>
+runner = <click.testing.CliRunner object at 0x78fa2d0c3d10>
 
     def test_default_does_not_satisfy_requires(runner):
 >       cli = make_cli(json={"requires": ["output"]}, output={"default": "out.txt"})
@@ -460,7 +460,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be3503ff6e0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d0c2360>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -502,7 +502,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'requ
 src/click/core.py:3004: TypeError
 _______________________ test_default_map_does_not_count ________________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2ff20>
+runner = <click.testing.CliRunner object at 0x78fa2d806bd0>
 
     def test_default_map_does_not_count(runner):
 >       cli = make_cli(json={"conflicts_with": ["output"], "requires": []})
@@ -518,7 +518,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2fe00>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d806ab0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -560,7 +560,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 _____________________ test_environment_counts_as_provided ______________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2c8f0>
+runner = <click.testing.CliRunner object at 0x78fa2d7fe3f0>
 
     def test_environment_counts_as_provided(runner):
 >       cli = make_cli(
@@ -577,7 +577,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2e1e0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fd910>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -619,7 +619,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 _____________ test_environment_on_declaring_option_triggers_check ______________
 
-runner = <click.testing.CliRunner object at 0x7be350b2f290>
+runner = <click.testing.CliRunner object at 0x78fa2d7fd880>
 
     def test_environment_on_declaring_option_triggers_check(runner):
 >       cli = make_cli(json={"requires": ["output"], "envvar": "AS_JSON"})
@@ -635,7 +635,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2f0b0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fccb0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -677,7 +677,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'requ
 src/click/core.py:3004: TypeError
 ________________________ test_prompt_counts_as_provided ________________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2ee40>
+runner = <click.testing.CliRunner object at 0x78fa2d7fc920>
 
     def test_prompt_counts_as_provided(runner):
         @click.command()
@@ -691,7 +691,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2e300>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fe630>
 param_decls = ('--name',), show_default = None, prompt = True
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -733,7 +733,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ____________________ test_conflicts_checked_before_requires ____________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2f1d0>
+runner = <click.testing.CliRunner object at 0x78fa2d7fc4a0>
 
     def test_conflicts_checked_before_requires(runner):
 >       cli = make_cli(json={"conflicts_with": ["as_yaml"], "requires": ["output"]})
@@ -749,7 +749,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2dd30>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fd9a0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -791,7 +791,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 __________________ test_first_violation_in_declaration_order ___________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2fa70>
+runner = <click.testing.CliRunner object at 0x78fa2d7fd190>
 
     def test_first_violation_in_declaration_order(runner):
         @click.command()
@@ -806,7 +806,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2f350>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fce90>
 param_decls = ('--b',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -848,7 +848,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ____________________ test_short_only_option_uses_short_flag ____________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2fb60>
+runner = <click.testing.CliRunner object at 0x78fa2d7fe120>
 
     def test_short_only_option_uses_short_flag(runner):
         @click.command()
@@ -862,7 +862,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2fad0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7ff110>
 param_decls = ('-q', 'quiet'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -904,7 +904,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 _____________________ test_unknown_name_raises_type_error ______________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2e390>
+runner = <click.testing.CliRunner object at 0x78fa2d7fedb0>
 
     def test_unknown_name_raises_type_error(runner):
 >       cli = make_cli(json={"conflicts_with": ["yml"]})
@@ -920,7 +920,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b27800>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fe1b0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -962,7 +962,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ____________________ test_self_reference_raises_type_error _____________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2f110>
+runner = <click.testing.CliRunner object at 0x78fa2d7ffe90>
 
     def test_self_reference_raises_type_error(runner):
 >       cli = make_cli(json={"requires": ["as_json"]})
@@ -978,7 +978,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2eed0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7ff1a0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1020,7 +1020,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'requ
 src/click/core.py:3004: TypeError
 _____________________ test_argument_name_is_not_an_option ______________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2cdd0>
+runner = <click.testing.CliRunner object at 0x78fa2d7fe7b0>
 
     def test_argument_name_is_not_an_option(runner):
         @click.command()
@@ -1034,7 +1034,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2cbf0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7ff170>
 param_decls = ('--force',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1083,7 +1083,7 @@ _____________________ test_attributes_normalised_to_lists ______________________
 tests/test_feature_option_constraints.py:206: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b26870>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7f92e0>
 param_decls = ['--json'], show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1125,7 +1125,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ________________________ test_group_options_are_checked ________________________
 
-runner = <click.testing.CliRunner object at 0x7be350b24e30>
+runner = <click.testing.CliRunner object at 0x78fa2d7faa80>
 
     def test_group_options_are_checked(runner):
         @click.group()
@@ -1139,7 +1139,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b245c0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fad80>
 param_decls = ('--debug',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1181,7 +1181,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'conf
 src/click/core.py:3004: TypeError
 ___________________________ test_help_is_not_blocked ___________________________
 
-runner = <click.testing.CliRunner object at 0x7be350b2e660>
+runner = <click.testing.CliRunner object at 0x78fa2d7ff1d0>
 
     def test_help_is_not_blocked(runner):
 >       cli = make_cli(json={"requires": ["output"]})
@@ -1197,7 +1197,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b2ff20>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fe510>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1258,7 +1258,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b24d10>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fa5d0>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1319,7 +1319,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7be350b26db0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78fa2d7fb740>
 param_decls = ('-j', '--json', 'as_json'), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1383,7 +1383,7 @@ FAILED tests/test_feature_option_constraints.py::test_group_options_are_checked
 FAILED tests/test_feature_option_constraints.py::test_help_is_not_blocked - T...
 FAILED tests/test_feature_option_constraints.py::test_not_enforced_during_completion[args0]
 FAILED tests/test_feature_option_constraints.py::test_not_enforced_during_completion[args1]
-23 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 8.42s
+23 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 9.13s
 pytest exit code: 1
 {"reward": 0.0, "fail_to_pass_total": 23, "fail_to_pass_passed": 0, "pass_to_pass_total": 2434, "pass_to_pass_failed": 0}
 reward: 0.0

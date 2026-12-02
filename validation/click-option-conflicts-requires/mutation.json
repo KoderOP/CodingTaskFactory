@@ -1,6 +1,6 @@
 {
   "task": "click-option-conflicts-requires",
-  "mutated_at": "2026-12-01T16:08:52+00:00",
+  "mutated_at": "2026-12-02T16:04:19+00:00",
   "candidates": 37,
   "mutants": [
     {
@@ -11,7 +11,8 @@
       "description": "alter string 'Option {option!r} cannot be used togethe'",
       "index": 14580,
       "killed": true,
-      "failing_tests": 6
+      "failing_tests": 6,
+      "source": "\"Option {option!r} cannot be used together with\""
     },
     {
       "id": "M02",
@@ -21,7 +22,8 @@
       "description": "replace if-body with pass",
       "index": 2566,
       "killed": true,
-      "failing_tests": 2
+      "failing_tests": 2,
+      "source": "if not provided(option.name):  # type: ignore[arg-type]"
     },
     {
       "id": "M03",
@@ -31,7 +33,8 @@
       "description": "remove `not`",
       "index": 4913,
       "killed": true,
-      "failing_tests": 14
+      "failing_tests": 14,
+      "source": "if not provided(option.name):  # type: ignore[arg-type]"
     },
     {
       "id": "M04",
@@ -41,7 +44,8 @@
       "description": "NotIn -> In",
       "index": 12309,
       "killed": true,
-      "failing_tests": 20
+      "failing_tests": 20,
+      "source": "if name == option.name or name not in options:"
     },
     {
       "id": "M05",
@@ -51,7 +55,8 @@
       "description": "negate if-condition",
       "index": 131,
       "killed": true,
-      "failing_tests": 23
+      "failing_tests": 23,
+      "source": "if value is None:"
     },
     {
       "id": "M06",
@@ -61,7 +66,8 @@
       "description": "return None instead of value",
       "index": 458,
       "killed": true,
-      "failing_tests": 22
+      "failing_tests": 22,
+      "source": "return []"
     },
     {
       "id": "M07",
@@ -71,7 +77,8 @@
       "description": "and <-> or",
       "index": 10316,
       "killed": true,
-      "failing_tests": 3
+      "failing_tests": 3,
+      "source": "if name == option.name or name not in options:"
     },
     {
       "id": "M08",
@@ -81,7 +88,8 @@
       "description": "alter string ' refers to unknown option '",
       "index": 14236,
       "killed": true,
-      "failing_tests": 1
+      "failing_tests": 1,
+      "source": "f\"Option {_primary_flag(option)!r} refers to unknown\""
     },
     {
       "id": "M09",
@@ -91,7 +99,8 @@
       "description": "replace if-body with pass",
       "index": 469,
       "killed": true,
-      "failing_tests": 9
+      "failing_tests": 9,
+      "source": "if opt.startswith(\"--\"):"
     },
     {
       "id": "M10",
@@ -101,7 +110,8 @@
       "description": "remove `not`",
       "index": 7648,
       "killed": true,
-      "failing_tests": 7
+      "failing_tests": 7,
+      "source": "if not provided(name):"
     },
     {
       "id": "M11",
@@ -111,7 +121,8 @@
       "description": "IsNot -> Is",
       "index": 7630,
       "killed": true,
-      "failing_tests": 12
+      "failing_tests": 12,
+      "source": "return source is not None and source < ParameterSource.DEFAULT_MAP"
     },
     {
       "id": "M12",
@@ -121,7 +132,8 @@
       "description": "negate if-condition",
       "index": 2554,
       "killed": true,
-      "failing_tests": 15
+      "failing_tests": 15,
+      "source": "if isinstance(param, Option) and param.name:"
     }
   ],
   "killed": 12,

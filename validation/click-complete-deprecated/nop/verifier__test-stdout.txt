@@ -484,7 +484,7 @@ FAILED tests/test_feature_complete_deprecated.py::test_chained_siblings_exclude_
 FAILED tests/test_feature_complete_deprecated.py::test_context_attribute_defaults
 FAILED tests/test_feature_complete_deprecated.py::test_option_deprecated_values[True]
 FAILED tests/test_feature_complete_deprecated.py::test_option_deprecated_values[use --new]
-13 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.43s
+13 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.62s
 pytest exit code: 1
 {"reward": 0.0, "fail_to_pass_total": 13, "fail_to_pass_passed": 0, "pass_to_pass_total": 2434, "pass_to_pass_failed": 0}
 reward: 0.0

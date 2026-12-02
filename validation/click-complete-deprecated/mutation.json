@@ -1,6 +1,6 @@
 {
   "task": "click-complete-deprecated",
-  "mutated_at": "2026-12-01T16:17:21+00:00",
+  "mutated_at": "2026-12-02T16:12:52+00:00",
   "candidates": 14,
   "mutants": [
     {
@@ -11,7 +11,8 @@
       "description": "replace if-body with pass",
       "index": 618,
       "killed": true,
-      "failing_tests": 2
+      "failing_tests": 2,
+      "source": "if complete_deprecated is None:"
     },
     {
       "id": "M02",
@@ -21,7 +22,8 @@
       "description": "remove `not`",
       "index": 12067,
       "killed": true,
-      "failing_tests": 7
+      "failing_tests": 7,
+      "source": "or (param.deprecated and not ctx.complete_deprecated)"
     },
     {
       "id": "M03",
@@ -31,7 +33,8 @@
       "description": "Is -> IsNot",
       "index": 6505,
       "killed": true,
-      "failing_tests": 5
+      "failing_tests": 5,
+      "source": "if command is None or command.hidden:"
     },
     {
       "id": "M04",
@@ -41,7 +44,8 @@
       "description": "negate if-condition",
       "index": 1614,
       "killed": true,
-      "failing_tests": 6
+      "failing_tests": 6,
+      "source": "if command.deprecated and not ctx.complete_deprecated:"
     },
     {
       "id": "M05",
@@ -51,7 +55,8 @@
       "description": "and <-> or",
       "index": 3843,
       "killed": true,
-      "failing_tests": 5
+      "failing_tests": 5,
+      "source": "if command.deprecated and not ctx.complete_deprecated:"
     },
     {
       "id": "M06",
@@ -61,7 +66,8 @@
       "description": "replace if-body with pass",
       "index": 1613,
       "killed": true,
-      "failing_tests": 4
+      "failing_tests": 4,
+      "source": "if command is None or command.hidden:"
     },
     {
       "id": "M07",
@@ -71,7 +77,8 @@
       "description": "remove `not`",
       "index": 6509,
       "killed": true,
-      "failing_tests": 6
+      "failing_tests": 6,
+      "source": "if command.deprecated and not ctx.complete_deprecated:"
     },
     {
       "id": "M08",
@@ -81,7 +88,8 @@
       "description": "IsNot -> Is",
       "index": 6788,
       "killed": true,
-      "failing_tests": 9
+      "failing_tests": 9,
+      "source": "parent.complete_deprecated if parent is not None else False"
     },
     {
       "id": "M09",
@@ -91,7 +99,8 @@
       "description": "negate if-condition",
       "index": 618,
       "killed": true,
-      "failing_tests": 5
+      "failing_tests": 5,
+      "source": "if complete_deprecated is None:"
     },
     {
       "id": "M10",
@@ -101,7 +110,8 @@
       "description": "and <-> or",
       "index": 10121,
       "killed": true,
-      "failing_tests": 7
+      "failing_tests": 7,
+      "source": "or (param.deprecated and not ctx.complete_deprecated)"
     },
     {
       "id": "M11",
@@ -111,7 +121,8 @@
       "description": "replace if-body with pass",
       "index": 1614,
       "killed": true,
-      "failing_tests": 3
+      "failing_tests": 3,
+      "source": "if command.deprecated and not ctx.complete_deprecated:"
     },
     {
       "id": "M12",
@@ -121,7 +132,8 @@
       "description": "Is -> IsNot",
       "index": 1899,
       "killed": true,
-      "failing_tests": 5
+      "failing_tests": 5,
+      "source": "if complete_deprecated is None:"
     }
   ],
   "killed": 12,

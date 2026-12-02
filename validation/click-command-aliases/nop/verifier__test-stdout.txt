@@ -36,7 +36,7 @@ sssssssss..................ss........................................... [ 66%]
 =================================== FAILURES ===================================
 _____________________________ test_invoke_by_alias _____________________________
 
-runner = <click.testing.CliRunner object at 0x7b967a0fe4b0>
+runner = <click.testing.CliRunner object at 0x72432c53fd70>
 
     def test_invoke_by_alias(runner):
 >       cli = make_cli()
@@ -52,7 +52,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c39940>
+f = <function make_cli.<locals>.list_cmd at 0x72432c079940>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -92,7 +92,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 src/click/decorators.py:248: TypeError
 _______________________ test_invoke_by_name_still_works ________________________
 
-runner = <click.testing.CliRunner object at 0x7b967a1008f0>
+runner = <click.testing.CliRunner object at 0x72432c540320>
 
     def test_invoke_by_name_still_works(runner):
 >       cli = make_cli()
@@ -108,7 +108,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c39a80>
+f = <function make_cli.<locals>.list_cmd at 0x72432c079a80>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -162,7 +162,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c39da0>
+f = <function make_cli.<locals>.list_cmd at 0x72432c079da0>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -216,7 +216,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c39ee0>
+f = <function make_cli.<locals>.list_cmd at 0x72432c079ee0>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -270,7 +270,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c3a8e0>
+f = <function make_cli.<locals>.list_cmd at 0x72432c07a8e0>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -310,7 +310,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 src/click/decorators.py:248: TypeError
 ___________________________ test_help_lists_aliases ____________________________
 
-runner = <click.testing.CliRunner object at 0x7b967a1019a0>
+runner = <click.testing.CliRunner object at 0x72432c541a00>
 
     def test_help_lists_aliases(runner):
 >       cli = make_cli()
@@ -326,7 +326,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c39c60>
+f = <function make_cli.<locals>.list_cmd at 0x72432c079c60>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -366,7 +366,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 src/click/decorators.py:248: TypeError
 __________________ test_subcommand_usage_uses_registered_name __________________
 
-runner = <click.testing.CliRunner object at 0x7b967a103620>
+runner = <click.testing.CliRunner object at 0x72432c5436e0>
 
     def test_subcommand_usage_uses_registered_name(runner):
 >       cli = make_cli()
@@ -382,7 +382,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c399e0>
+f = <function make_cli.<locals>.list_cmd at 0x72432c0799e0>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -422,7 +422,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 src/click/decorators.py:248: TypeError
 ____________________ test_name_takes_precedence_over_alias _____________________
 
-runner = <click.testing.CliRunner object at 0x7b967a103920>
+runner = <click.testing.CliRunner object at 0x72432c5424e0>
 
     def test_name_takes_precedence_over_alias(runner):
         @click.group()
@@ -439,7 +439,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function test_name_takes_precedence_over_alias.<locals>.status at 0x7b9679c3b420>
+f = <function test_name_takes_precedence_over_alias.<locals>.status at 0x72432c07b420>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -500,7 +500,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function test_alias_clashing_with_existing_name_raises.<locals>.halt at 0x7b967a75e480>
+f = <function test_alias_clashing_with_existing_name_raises.<locals>.halt at 0x72432cb9e480>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -555,7 +555,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function test_alias_clashing_with_existing_alias_raises.<locals>.remove at 0x7b9679c3b560>
+f = <function test_alias_clashing_with_existing_alias_raises.<locals>.remove at 0x72432c07b560>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -619,7 +619,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 tests/test_feature_command_aliases.py:161: TypeError
 _____________________ test_add_command_with_explicit_name ______________________
 
-runner = <click.testing.CliRunner object at 0x7b967a830770>
+runner = <click.testing.CliRunner object at 0x72432cc749e0>
 
     def test_add_command_with_explicit_name(runner):
         @click.group()
@@ -632,7 +632,7 @@ runner = <click.testing.CliRunner object at 0x7b967a830770>
 tests/test_feature_command_aliases.py:172: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function test_add_command_with_explicit_name.<locals>.checkout at 0x7b9679c38400>
+f = <function test_add_command_with_explicit_name.<locals>.checkout at 0x72432c078400>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -724,7 +724,7 @@ E           TypeError: Command.__init__() got an unexpected keyword argument 'al
 tests/test_feature_command_aliases.py:193: TypeError
 ___________________________ test_nested_group_alias ____________________________
 
-runner = <click.testing.CliRunner object at 0x7b967a833d10>
+runner = <click.testing.CliRunner object at 0x72432cc77bc0>
 
     def test_nested_group_alias(runner):
         @click.group()
@@ -744,11 +744,11 @@ src/click/decorators.py:248: in decorator
           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Group' object has no attribute 'name'") raised in repr()] Group object at 0x7b967a830620>
+self = <[AttributeError("'Group' object has no attribute 'name'") raised in repr()] Group object at 0x72432cc758b0>
 name = 'config', commands = None, invoke_without_command = False
 no_args_is_help = None, subcommand_metavar = None, chain = False
 result_callback = None
-kwargs = {'aliases': ['cfg'], 'callback': <function test_nested_group_alias.<locals>.config at 0x7b9679c3ade0>, 'help': None, 'params': []}
+kwargs = {'aliases': ['cfg'], 'callback': <function test_nested_group_alias.<locals>.config at 0x72432c07ade0>, 'help': None, 'params': []}
 
     def __init__(
         self,
@@ -769,7 +769,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 src/click/core.py:1743: TypeError
 __________________________ test_chained_group_aliases __________________________
 
-runner = <click.testing.CliRunner object at 0x7b967a7b8320>
+runner = <click.testing.CliRunner object at 0x72432cc75100>
 
     def test_chained_group_aliases(runner):
         @click.group(chain=True)
@@ -786,7 +786,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function test_chained_group_aliases.<locals>.build at 0x7b9679c3ac00>
+f = <function test_chained_group_aliases.<locals>.build at 0x72432c07ac00>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -826,7 +826,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 src/click/decorators.py:248: TypeError
 ___________________ test_hidden_command_alias_still_resolves ___________________
 
-runner = <click.testing.CliRunner object at 0x7b967a8299d0>
+runner = <click.testing.CliRunner object at 0x72432cc68b60>
 
     def test_hidden_command_alias_still_resolves(runner):
         @click.group()
@@ -843,7 +843,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function test_hidden_command_alias_still_resolves.<locals>.secret at 0x7b9679c3a8e0>
+f = <function test_hidden_command_alias_still_resolves.<locals>.secret at 0x72432c07a8e0>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -883,7 +883,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 src/click/decorators.py:248: TypeError
 ___________________ test_token_normalize_applies_to_aliases ____________________
 
-runner = <click.testing.CliRunner object at 0x7b967a8315b0>
+runner = <click.testing.CliRunner object at 0x72432cc74e60>
 
     def test_token_normalize_applies_to_aliases(runner):
         @click.group(context_settings={"token_normalize_func": str.lower})
@@ -900,7 +900,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function test_token_normalize_applies_to_aliases.<locals>.listing at 0x7b9679c3a7a0>
+f = <function test_token_normalize_applies_to_aliases.<locals>.listing at 0x72432c07a7a0>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -940,7 +940,7 @@ E       TypeError: Command.__init__() got an unexpected keyword argument 'aliase
 src/click/decorators.py:248: TypeError
 _____________________ test_unknown_command_error_unchanged _____________________
 
-runner = <click.testing.CliRunner object at 0x7b967a830080>
+runner = <click.testing.CliRunner object at 0x72432cc74f50>
 
     def test_unknown_command_error_unchanged(runner):
 >       cli = make_cli()
@@ -956,7 +956,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c3ae80>
+f = <function make_cli.<locals>.list_cmd at 0x72432c07ae80>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -1012,7 +1012,7 @@ src/click/core.py:1853: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-f = <function make_cli.<locals>.list_cmd at 0x7b9679c3b600>
+f = <function make_cli.<locals>.list_cmd at 0x72432c07b600>
 
     def decorator(f: _AnyCallable) -> CmdType:
         if isinstance(f, Command):
@@ -1075,7 +1075,7 @@ FAILED tests/test_feature_command_aliases.py::test_hidden_command_alias_still_re
 FAILED tests/test_feature_command_aliases.py::test_token_normalize_applies_to_aliases
 FAILED tests/test_feature_command_aliases.py::test_unknown_command_error_unchanged
 FAILED tests/test_feature_command_aliases.py::test_completion_does_not_offer_aliases
-24 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 8.08s
+24 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 8.90s
 pytest exit code: 1
 {"reward": 0.0, "fail_to_pass_total": 24, "fail_to_pass_passed": 0, "pass_to_pass_total": 2434, "pass_to_pass_failed": 0}
 reward: 0.0

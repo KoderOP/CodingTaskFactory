@@ -36,7 +36,7 @@ sssssssssssss..................ss....................................... [ 66%]
 =================================== FAILURES ===================================
 __________________________ test_reads_value_from_file __________________________
 
-runner = <click.testing.CliRunner object at 0x71b287bf86e0>
+runner = <click.testing.CliRunner object at 0x7ee527774050>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_reads_value_from_file0')
 
     def test_reads_value_from_file(runner, tmp_path):
@@ -55,7 +55,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b287c02120>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee527753a10>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -97,7 +97,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 _____________ test_only_one_trailing_line_ending_removed[abc-abc] ______________
 
-runner = <click.testing.CliRunner object at 0x71b281a760f0>
+runner = <click.testing.CliRunner object at 0x7ee5214faae0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_only_one_trailing_line_en0')
 content = 'abc', expected = 'abc'
 
@@ -129,7 +129,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a76060>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee5214fa3c0>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -171,7 +171,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ____________ test_only_one_trailing_line_ending_removed[abc\n-abc] _____________
 
-runner = <click.testing.CliRunner object at 0x71b281a9ac90>
+runner = <click.testing.CliRunner object at 0x7ee521522cf0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_only_one_trailing_line_en1')
 content = 'abc\n', expected = 'abc'
 
@@ -203,7 +203,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a9ae10>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521522e70>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -245,7 +245,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ___________ test_only_one_trailing_line_ending_removed[abc\r\n-abc] ____________
 
-runner = <click.testing.CliRunner object at 0x71b281a9b830>
+runner = <click.testing.CliRunner object at 0x7ee521523890>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_only_one_trailing_line_en2')
 content = 'abc\r\n', expected = 'abc'
 
@@ -277,7 +277,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a9b9b0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521523a40>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -319,7 +319,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 __________ test_only_one_trailing_line_ending_removed[abc\n\n-abc\n] ___________
 
-runner = <click.testing.CliRunner object at 0x71b281a9b2c0>
+runner = <click.testing.CliRunner object at 0x7ee521523320>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_only_one_trailing_line_en3')
 content = 'abc\n\n', expected = 'abc\n'
 
@@ -351,7 +351,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a9ad50>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521522db0>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -393,7 +393,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ________ test_only_one_trailing_line_ending_removed[  abc  \n-  abc  ] _________
 
-runner = <click.testing.CliRunner object at 0x71b281a9a870>
+runner = <click.testing.CliRunner object at 0x7ee521522960>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_only_one_trailing_line_en4')
 content = '  abc  \n', expected = '  abc  '
 
@@ -425,7 +425,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a9b920>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521523c80>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -467,7 +467,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 _________ test_only_one_trailing_line_ending_removed[a b\nc\n-a b\nc] __________
 
-runner = <click.testing.CliRunner object at 0x71b281a99f40>
+runner = <click.testing.CliRunner object at 0x7ee521520440>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_only_one_trailing_line_en5')
 content = 'a b\nc\n', expected = 'a b\nc'
 
@@ -499,7 +499,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a9afc0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521521640>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -541,7 +541,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ___________ test_only_one_trailing_line_ending_removed[abc\r-abc\r] ____________
 
-runner = <click.testing.CliRunner object at 0x71b281aa44a0>
+runner = <click.testing.CliRunner object at 0x7ee52152cc50>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_only_one_trailing_line_en6')
 content = 'abc\r', expected = 'abc\r'
 
@@ -573,7 +573,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281aa6480>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52152e960>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -615,7 +615,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ____________________________ test_command_line_wins ____________________________
 
-runner = <click.testing.CliRunner object at 0x71b281aa4740>
+runner = <click.testing.CliRunner object at 0x7ee52152c710>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_command_line_wins0')
 
     def test_command_line_wins(runner, tmp_path):
@@ -634,7 +634,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281aa4d10>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52152cd40>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -676,7 +676,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 __________________________ test_envvar_wins_over_file __________________________
 
-runner = <click.testing.CliRunner object at 0x71b281a9a960>
+runner = <click.testing.CliRunner object at 0x7ee521520ec0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_envvar_wins_over_file0')
 
     def test_envvar_wins_over_file(runner, tmp_path):
@@ -695,7 +695,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a9b470>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521523da0>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -737,7 +737,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 _______________________ test_auto_envvar_wins_over_file ________________________
 
-runner = <click.testing.CliRunner object at 0x71b281aa6ea0>
+runner = <click.testing.CliRunner object at 0x7ee52152fd10>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_auto_envvar_wins_over_fil0')
 
     def test_auto_envvar_wins_over_file(runner, tmp_path):
@@ -756,7 +756,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281aa4170>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52152c1d0>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -798,7 +798,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 _________________ test_file_wins_over_default_map_and_default __________________
 
-runner = <click.testing.CliRunner object at 0x71b281aa60c0>
+runner = <click.testing.CliRunner object at 0x7ee52152e150>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_file_wins_over_default_ma0')
 
     def test_file_wins_over_default_map_and_default(runner, tmp_path):
@@ -817,7 +817,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281aa7200>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52152f260>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -859,7 +859,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 __________________ test_unset_or_empty_variable_falls_through __________________
 
-runner = <click.testing.CliRunner object at 0x71b281aa5310>
+runner = <click.testing.CliRunner object at 0x7ee52152d2b0>
 
     def test_unset_or_empty_variable_falls_through(runner):
 >       cli = token_cli(envvar_file="TOKEN_FILE", default="dflt")
@@ -875,7 +875,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281aa5520>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52152d4f0>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -917,7 +917,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ________________________ test_empty_file_falls_through _________________________
 
-runner = <click.testing.CliRunner object at 0x71b281aa7350>
+runner = <click.testing.CliRunner object at 0x7ee52152c740>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_empty_file_falls_through0')
 
     def test_empty_file_falls_through(runner, tmp_path):
@@ -937,7 +937,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281aa7d40>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52152fd70>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -979,7 +979,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 _________________ test_empty_file_falls_through_to_default_map _________________
 
-runner = <click.testing.CliRunner object at 0x71b281a99b50>
+runner = <click.testing.CliRunner object at 0x7ee5215234d0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_empty_file_falls_through_0')
 
     def test_empty_file_falls_through_to_default_map(runner, tmp_path):
@@ -998,7 +998,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a9a9f0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521522ab0>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1040,7 +1040,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 _________________ test_sequence_first_non_empty_variable_wins __________________
 
-runner = <click.testing.CliRunner object at 0x71b281ab52e0>
+runner = <click.testing.CliRunner object at 0x7ee521549460>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_sequence_first_non_empty_0')
 
     def test_sequence_first_non_empty_variable_wins(runner, tmp_path):
@@ -1061,7 +1061,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281ab7c20>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52154aae0>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1103,7 +1103,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ________________________ test_missing_file_is_an_error _________________________
 
-runner = <click.testing.CliRunner object at 0x71b281ab5d30>
+runner = <click.testing.CliRunner object at 0x7ee52154a6f0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_missing_file_is_an_error0')
 
     def test_missing_file_is_an_error(runner, tmp_path):
@@ -1121,7 +1121,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281ab4ad0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521548c20>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1163,7 +1163,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 __________________________ test_directory_is_an_error __________________________
 
-runner = <click.testing.CliRunner object at 0x71b281aa62d0>
+runner = <click.testing.CliRunner object at 0x7ee52152e3f0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_directory_is_an_error0')
 
     def test_directory_is_an_error(runner, tmp_path):
@@ -1180,7 +1180,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281aa6b10>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52152eb70>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1222,7 +1222,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ________________________ test_invalid_utf8_is_an_error _________________________
 
-runner = <click.testing.CliRunner object at 0x71b281ab77a0>
+runner = <click.testing.CliRunner object at 0x7ee5215495b0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_invalid_utf8_is_an_error0')
 
     def test_invalid_utf8_is_an_error(runner, tmp_path):
@@ -1241,7 +1241,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281ab60f0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52154b050>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1283,7 +1283,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ____________________ test_error_not_raised_when_value_given ____________________
 
-runner = <click.testing.CliRunner object at 0x71b281ab6060>
+runner = <click.testing.CliRunner object at 0x7ee52154a990>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_error_not_raised_when_val0')
 
     def test_error_not_raised_when_value_given(runner, tmp_path):
@@ -1300,7 +1300,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281ab7350>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521549700>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1342,7 +1342,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 _________________________ test_type_conversion_applies _________________________
 
-runner = <click.testing.CliRunner object at 0x71b281ab4b00>
+runner = <click.testing.CliRunner object at 0x7ee521548ad0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_type_conversion_applies0')
 
     def test_type_conversion_applies(runner, tmp_path):
@@ -1360,7 +1360,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281ab5d90>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521549d90>
 param_decls = ('--port',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1402,7 +1402,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ________________________ test_multiple_values_are_split ________________________
 
-runner = <click.testing.CliRunner object at 0x71b281a9a720>
+runner = <click.testing.CliRunner object at 0x7ee521522630>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_multiple_values_are_split0')
 
     def test_multiple_values_are_split(runner, tmp_path):
@@ -1420,7 +1420,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281a98410>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521520ec0>
 param_decls = ('--tag',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
@@ -1462,7 +1462,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 _________________________ test_nargs_values_are_split __________________________
 
-runner = <click.testing.CliRunner object at 0x71b281ab70e0>
+runner = <click.testing.CliRunner object at 0x7ee52154b110>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_nargs_values_are_split0')
 
     def test_nargs_values_are_split(runner, tmp_path):
@@ -1480,7 +1480,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281ab4470>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521548080>
 param_decls = ('--point',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1522,7 +1522,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ________________________ test_flag_from_file[1\n-True] _________________________
 
-runner = <click.testing.CliRunner object at 0x71b281ab43b0>
+runner = <click.testing.CliRunner object at 0x7ee5215488c0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_flag_from_file_1_n_True_0')
 content = '1\n', expected = True
 
@@ -1542,7 +1542,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281ab6c90>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee52154a1e0>
 param_decls = ('--debug',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1584,7 +1584,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ______________________ test_flag_from_file[false\n-False] ______________________
 
-runner = <click.testing.CliRunner object at 0x71b281b547d0>
+runner = <click.testing.CliRunner object at 0x7ee520fe2000>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_flag_from_file_false_n_Fa0')
 content = 'false\n', expected = False
 
@@ -1604,7 +1604,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b281b56030>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee520fe29f0>
 param_decls = ('--debug',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1646,7 +1646,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'envv
 src/click/core.py:3004: TypeError
 ______________________ test_argument_supports_envvar_file ______________________
 
-runner = <click.testing.CliRunner object at 0x71b2821db500>
+runner = <click.testing.CliRunner object at 0x7ee521c4f5f0>
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_argument_supports_envvar_0')
 
     def test_argument_supports_envvar_file(runner, tmp_path):
@@ -1664,7 +1664,7 @@ src/click/decorators.py:346: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x71b2821db440>
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7ee521c4f200>
 param_decls = ('name',), required = True, help = None
 attrs = {'envvar_file': 'NAME_FILE'}
 
@@ -1695,7 +1695,7 @@ src/click/core.py:3733: TypeError
 _________________________ test_attribute_and_resolver __________________________
 
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_attribute_and_resolver0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71b2821d44a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ee521c4bb00>
 
     def test_attribute_and_resolver(tmp_path, monkeypatch):
 >       assert click.Option(["--x"]).envvar_file is None
@@ -1706,7 +1706,7 @@ tests/test_feature_envvar_file.py:226: AttributeError
 ________________ test_unreadable_file_ignored_during_completion ________________
 
 tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_unreadable_file_ignored_d0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71b2821d6510>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ee521c4a420>
 
     def test_unreadable_file_ignored_during_completion(tmp_path, monkeypatch):
         from click.shell_completion import ShellComplete
@@ -1722,7 +1722,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x71b2821d54c0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7ee521c49400>
 param_decls = ('--token',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -1791,7 +1791,7 @@ FAILED tests/test_feature_envvar_file.py::test_flag_from_file[false\n-False]
 FAILED tests/test_feature_envvar_file.py::test_argument_supports_envvar_file
 FAILED tests/test_feature_envvar_file.py::test_attribute_and_resolver - Attri...
 FAILED tests/test_feature_envvar_file.py::test_unreadable_file_ignored_during_completion
-28 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 8.63s
+28 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 8.94s
 pytest exit code: 1
 {"reward": 0.0, "fail_to_pass_total": 28, "fail_to_pass_passed": 0, "pass_to_pass_total": 2434, "pass_to_pass_failed": 0}
 reward: 0.0

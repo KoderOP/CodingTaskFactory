@@ -1,6 +1,6 @@
 {
   "task": "click-envvar-file-source",
-  "validated_at": "2026-12-01T16:14:58+00:00",
+  "validated_at": "2026-12-02T16:10:28+00:00",
   "nop_reward": 0.0,
   "oracle_reward": 1.0,
   "passed": true,
@@ -14,7 +14,7 @@
       "status": "ok",
       "exception": null,
       "wall_time_sec": 48.3,
-      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/nop/2026-12-01__16-13-24/click-envvar-file-source__2ztCmeS"
+      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/nop/2026-12-02__16-08-53/click-envvar-file-source__CpdmF2q"
     },
     "oracle": {
       "agent": "oracle",
@@ -24,8 +24,8 @@
       "expected": 1.0,
       "status": "ok",
       "exception": null,
-      "wall_time_sec": 47.3,
-      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/oracle/2026-12-01__16-14-12/click-envvar-file-source__GiQaTCj"
+      "wall_time_sec": 48.3,
+      "trial_dir": "/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-envvar-file-source/oracle/2026-12-02__16-09-41/click-envvar-file-source__zyZQFvd"
     }
   }
 }

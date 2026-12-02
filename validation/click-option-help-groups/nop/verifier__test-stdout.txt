@@ -36,7 +36,7 @@ FFFFFFFFFFFFFFF......................................................... [ 29%]
 =================================== FAILURES ===================================
 _____________________ test_grouped_sections_after_options ______________________
 
-runner = <click.testing.CliRunner object at 0x7b914b11f650>
+runner = <click.testing.CliRunner object at 0x78f74e3e33b0>
 
     def test_grouped_sections_after_options(runner):
         @click.command()
@@ -53,7 +53,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b91512c6270>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f75458b3e0>
 param_decls = ('--user',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -95,7 +95,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'help
 src/click/core.py:3004: TypeError
 _____________________ test_group_order_is_first_appearance _____________________
 
-runner = <click.testing.CliRunner object at 0x7b914b1409e0>
+runner = <click.testing.CliRunner object at 0x78f74e4046b0>
 
     def test_group_order_is_first_appearance(runner):
         @click.command()
@@ -111,7 +111,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b141dc0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74e405e20>
 param_decls = ('--b2',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -153,7 +153,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'help
 src/click/core.py:3004: TypeError
 _________________ test_commands_section_comes_last_for_groups __________________
 
-runner = <click.testing.CliRunner object at 0x7b914b11ede0>
+runner = <click.testing.CliRunner object at 0x78f74e3e30e0>
 
     def test_commands_section_comes_last_for_groups(runner):
         @click.group()
@@ -167,7 +167,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b11d940>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74e3e22a0>
 param_decls = ('--host',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -221,7 +221,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b141490>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74e405730>
 param_decls = ('--host',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -263,7 +263,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'help
 src/click/core.py:3004: TypeError
 __________________ test_help_option_stays_in_default_section ___________________
 
-runner = <click.testing.CliRunner object at 0x7b914b141e20>
+runner = <click.testing.CliRunner object at 0x78f74e405eb0>
 
     def test_help_option_stays_in_default_section(runner):
         @click.command()
@@ -277,7 +277,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b142840>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74e4068a0>
 param_decls = ('--host',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -319,7 +319,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'help
 src/click/core.py:3004: TypeError
 ______________________ test_hidden_options_are_not_listed ______________________
 
-runner = <click.testing.CliRunner object at 0x7b914b1430b0>
+runner = <click.testing.CliRunner object at 0x78f74e407110>
 
     def test_hidden_options_are_not_listed(runner):
         @click.command()
@@ -335,7 +335,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b143e60>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74e407ec0>
 param_decls = ('--user',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -377,7 +377,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'help
 src/click/core.py:3004: TypeError
 _________________ test_group_named_options_merges_into_default _________________
 
-runner = <click.testing.CliRunner object at 0x7b914b11f890>
+runner = <click.testing.CliRunner object at 0x78f74e3e17f0>
 
     def test_group_named_options_merges_into_default(runner):
         @click.command()
@@ -392,7 +392,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b91512b3b30>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f75458aba0>
 param_decls = ('--b',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -434,7 +434,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'help
 src/click/core.py:3004: TypeError
 ______________________ test_arguments_section_unaffected _______________________
 
-runner = <click.testing.CliRunner object at 0x7b914b877230>
+runner = <click.testing.CliRunner object at 0x78f74eb3b260>
 
     def test_arguments_section_unaffected(runner):
         @click.command()
@@ -449,7 +449,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b8770b0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74eb3b0e0>
 param_decls = ('--force',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = True, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -509,7 +509,7 @@ bad = ''
 tests/test_feature_help_groups.py:138: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b8741d0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74eb383b0>
 param_decls = ['--x'], show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -561,7 +561,7 @@ bad = '   '
 tests/test_feature_help_groups.py:138: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b874080>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74eb380e0>
 param_decls = ['--x'], show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -613,7 +613,7 @@ bad = 3
 tests/test_feature_help_groups.py:138: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b875640>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74eb3b650>
 param_decls = ['--x'], show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -667,7 +667,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b875100>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74eb3b350>
 param_decls = ('--x',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -709,7 +709,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'help
 src/click/core.py:3004: TypeError
 ________________________ test_group_title_used_verbatim ________________________
 
-runner = <click.testing.CliRunner object at 0x7b914b875460>
+runner = <click.testing.CliRunner object at 0x78f74eb38ec0>
 
     def test_group_title_used_verbatim(runner):
         @click.command()
@@ -723,7 +723,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b876ed0>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74eb3aed0>
 param_decls = ('--x',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -765,7 +765,7 @@ E       TypeError: Parameter.__init__() got an unexpected keyword argument 'help
 src/click/core.py:3004: TypeError
 __________________________ test_parsing_is_unaffected __________________________
 
-runner = <click.testing.CliRunner object at 0x7b914b874920>
+runner = <click.testing.CliRunner object at 0x78f74eb38950>
 
     def test_parsing_is_unaffected(runner):
         @click.command()
@@ -780,7 +780,7 @@ src/click/decorators.py:374: in decorator
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7b914b877b90>
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x78f74eb3bbf0>
 param_decls = ('--port',), show_default = None, prompt = False
 confirmation_prompt = False, prompt_required = True, hide_input = False
 is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
@@ -836,7 +836,7 @@ FAILED tests/test_feature_help_groups.py::test_invalid_help_group[3] - TypeEr...
 FAILED tests/test_feature_help_groups.py::test_decorator_passes_help_group - ...
 FAILED tests/test_feature_help_groups.py::test_group_title_used_verbatim - Ty...
 FAILED tests/test_feature_help_groups.py::test_parsing_is_unaffected - TypeEr...
-15 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.85s
+15 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 8.18s
 pytest exit code: 1
 {"reward": 0.0, "fail_to_pass_total": 15, "fail_to_pass_passed": 0, "pass_to_pass_total": 2434, "pass_to_pass_failed": 0}
 reward: 0.0

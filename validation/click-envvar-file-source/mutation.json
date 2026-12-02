@@ -1,6 +1,6 @@
 {
   "task": "click-envvar-file-source",
-  "mutated_at": "2026-12-01T16:15:17+00:00",
+  "mutated_at": "2026-12-02T16:10:47+00:00",
   "candidates": 25,
   "mutants": [
     {
@@ -11,7 +11,8 @@
       "description": "alter string 'Could not read file {path!r} given by en'",
       "index": 14484,
       "killed": true,
-      "failing_tests": 3
+      "failing_tests": 3,
+      "source": "\"Could not read file {path!r} given by environment\""
     },
     {
       "id": "M02",
@@ -21,7 +22,8 @@
       "description": "replace if-body with pass",
       "index": 5742,
       "killed": true,
-      "failing_tests": 8
+      "failing_tests": 8,
+      "source": "elif content.endswith(\"\\n\"):"
     },
     {
       "id": "M03",
@@ -31,7 +33,8 @@
       "description": "remove `not`",
       "index": 5736,
       "killed": true,
-      "failing_tests": 21
+      "failing_tests": 21,
+      "source": "if not path:"
     },
     {
       "id": "M04",
@@ -41,7 +44,8 @@
       "description": "Is -> IsNot",
       "index": 3724,
       "killed": true,
-      "failing_tests": 19
+      "failing_tests": 19,
+      "source": "if rv is None:"
     },
     {
       "id": "M05",
@@ -51,7 +55,8 @@
       "description": "negate if-condition",
       "index": 8614,
       "killed": true,
-      "failing_tests": 4
+      "failing_tests": 4,
+      "source": "if ctx.resilient_parsing:"
     },
     {
       "id": "M06",
@@ -61,7 +66,8 @@
       "description": "2 -> 3",
       "index": 13765,
       "killed": true,
-      "failing_tests": 1
+      "failing_tests": 1,
+      "source": "content = content[:-2]"
     },
     {
       "id": "M07",
@@ -71,7 +77,8 @@
       "description": "return None instead of value",
       "index": 3265,
       "killed": true,
-      "failing_tests": 17
+      "failing_tests": 17,
+      "source": "return content or None"
     },
     {
       "id": "M08",
@@ -81,7 +88,8 @@
       "description": "and <-> or",
       "index": 5743,
       "killed": true,
-      "failing_tests": 19
+      "failing_tests": 19,
+      "source": "return content or None"
     },
     {
       "id": "M09",
@@ -91,7 +99,8 @@
       "description": "replace if-body with pass",
       "index": 1319,
       "killed": true,
-      "failing_tests": 1
+      "failing_tests": 1,
+      "source": "if rv is None:"
     },
     {
       "id": "M10",
@@ -101,7 +110,8 @@
       "description": "remove `not`",
       "index": 3254,
       "killed": true,
-      "failing_tests": 28
+      "failing_tests": 28,
+      "source": "if not self.envvar_file:"
     },
     {
       "id": "M11",
@@ -111,7 +121,8 @@
       "description": "Is -> IsNot",
       "index": 3275,
       "killed": true,
-      "failing_tests": 1
+      "failing_tests": 1,
+      "source": "if rv is None:"
     },
     {
       "id": "M12",
@@ -121,7 +132,8 @@
       "description": "negate if-condition",
       "index": 3262,
       "killed": true,
-      "failing_tests": 21
+      "failing_tests": 21,
+      "source": "if not path:"
     }
   ],
   "killed": 12,
