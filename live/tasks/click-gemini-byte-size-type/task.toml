@@ -1,0 +1,144 @@
+schema_version = "1.4"
+artifacts = [
+    "/app/src",
+]
+
+[task]
+name = "tracii/click-tf_results.py"
+version = "1.0.0"
+description = "Add a click.ByteSize ParamType for human readable sizes"
+authors = [
+    { name = "tracii-task-factory" },
+]
+keywords = [
+    "click",
+    "python",
+    "new-feature",
+    "param-types",
+]
+
+[metadata]
+repo_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+base_tag = "8.5.1"
+license = "BSD-3-Clause"
+difficulty = "medium"
+category = "new-feature"
+feature_area = "param-types"
+tags = [
+    "click",
+    "param-types",
+    "new-feature",
+]
+author_name = "tracii-task-factory"
+author_email = "unknown"
+expert_time_estimate_min = 45.0
+junior_time_estimate_min = 120.0
+public_api = [
+    "click.ByteSize",
+    "click.types.ByteSize",
+]
+files_touched = [
+    "src/click/__init__.py",
+    "src/click/types.py",
+]
+fail_to_pass_count = 8
+pass_to_pass_count = 2434
+repair_loops = 1
+max_repair_loops = 4
+packaged_at = "2026-12-02T17:07:11+00:00"
+
+[metadata.fingerprint]
+area = "param-types"
+files = [
+    "src/click/__init__.py",
+    "src/click/types.py",
+]
+api_tokens = [
+    "byte",
+    "size",
+    "types",
+]
+text_tokens = [
+    "accepted",
+    "allowed",
+    "always",
+    "arithmetic",
+    "binary",
+    "bools",
+    "bounds",
+    "byte",
+    "bytes",
+    "case",
+    "checked",
+    "converts",
+    "count",
+    "decimal",
+    "error",
+    "exact",
+    "fractional",
+    "handling",
+    "inclusive",
+    "input",
+    "insensitive",
+    "int",
+    "integer",
+    "ints",
+    "max",
+    "messages",
+    "metavar",
+    "min",
+    "non",
+    "number",
+    "numbers",
+    "optional",
+    "powers",
+    "public",
+    "str",
+    "strings",
+    "such",
+    "syntax",
+    "trailing",
+    "type",
+    "unit",
+    "unknown",
+    "unless",
+    "whole",
+]
+
+[metadata.novelty_check]
+novel = true
+checked_at = "2026-12-02T15:59:30+00:00"
+refs_searched = [
+    "origin/main",
+]
+argument = "click has IntRange/FloatRange but no unit-aware size type; no type of this name exists on main or in PRs."
+
+[metadata.novelty_check.terms.ByteSize]
+source_hits = 0
+pr_hits = []
+blocking_open_prs = 0
+
+[metadata.novelty_check.terms.BYTESIZE]
+source_hits = 0
+pr_hits = []
+blocking_open_prs = 0
+
+[metadata.generated_by]
+backend = "gemini"
+model = "gemini-3.5-flash"
+builder = "FullBuilder"
+
+[verifier]
+timeout_sec = 900.0
+environment_mode = "separate"
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 3600.0
+user = "agent"
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 1
+memory_mb = 2048

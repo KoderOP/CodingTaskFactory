@@ -1,0 +1,145 @@
+{
+  "task": "click-gemini-byte-size-type",
+  "mutated_at": "2026-12-02T17:09:41+00:00",
+  "candidates": 78,
+  "mutants": [
+    {
+      "id": "M01",
+      "operator": "change_message",
+      "file": "src/click/types.py",
+      "line": 1538,
+      "description": "alter string ' is not a valid byte size.'",
+      "index": 6084,
+      "killed": true,
+      "failing_tests": 1,
+      "source": "self.fail(f\"{value!r} is not a valid byte size.\", param, ctx)"
+    },
+    {
+      "id": "M02",
+      "operator": "drop_branch",
+      "file": "src/click/types.py",
+      "line": 1514,
+      "description": "replace if-body with pass",
+      "index": 1124,
+      "killed": true,
+      "failing_tests": 3,
+      "source": "if prefix.endswith(\"i\"):"
+    },
+    {
+      "id": "M03",
+      "operator": "drop_not",
+      "file": "src/click/types.py",
+      "line": 1537,
+      "description": "remove `not`",
+      "index": 4474,
+      "killed": true,
+      "failing_tests": 6,
+      "source": "if not match:"
+    },
+    {
+      "id": "M04",
+      "operator": "flip_compare",
+      "file": "src/click/types.py",
+      "line": 1516,
+      "description": "In -> NotIn",
+      "index": 3368,
+      "killed": true,
+      "failing_tests": 3,
+      "source": "if base_prefix in _PREFIX_EXPONENTS:"
+    },
+    {
+      "id": "M05",
+      "operator": "negate_if",
+      "file": "src/click/types.py",
+      "line": 1560,
+      "description": "negate if-condition",
+      "index": 1130,
+      "killed": true,
+      "failing_tests": 6,
+      "source": "if self.min is not None and rv < self.min:"
+    },
+    {
+      "id": "M06",
+      "operator": "off_by_one",
+      "file": "src/click/types.py",
+      "line": 1519,
+      "description": "1000 -> 1001",
+      "index": 5220,
+      "killed": true,
+      "failing_tests": 5,
+      "source": "base = 1024 if self.binary else 1000"
+    },
+    {
+      "id": "M07",
+      "operator": "return_none",
+      "file": "src/click/types.py",
+      "line": 1492,
+      "description": "return None instead of value",
+      "index": 1118,
+      "killed": true,
+      "failing_tests": 1,
+      "source": "return f\"{self.min}<=x<={self.max}\""
+    },
+    {
+      "id": "M08",
+      "operator": "swap_boolop",
+      "file": "src/click/types.py",
+      "line": 1560,
+      "description": "and <-> or",
+      "index": 2306,
+      "killed": true,
+      "failing_tests": 6,
+      "source": "if self.min is not None and rv < self.min:"
+    },
+    {
+      "id": "M09",
+      "operator": "change_message",
+      "file": "src/click/types.py",
+      "line": 1558,
+      "description": "alter string ' is not a valid byte size.'",
+      "index": 5798,
+      "killed": false,
+      "failing_tests": 0,
+      "source": "self.fail(f\"{value!r} is not a valid byte size.\", param, ctx)"
+    },
+    {
+      "id": "M10",
+      "operator": "drop_branch",
+      "file": "src/click/types.py",
+      "line": 1490,
+      "description": "replace if-body with pass",
+      "index": 1117,
+      "killed": true,
+      "failing_tests": 2,
+      "source": "if self.max is None:"
+    },
+    {
+      "id": "M11",
+      "operator": "flip_compare",
+      "file": "src/click/types.py",
+      "line": 1567,
+      "description": "Gt -> LtE",
+      "index": 3407,
+      "killed": true,
+      "failing_tests": 1,
+      "source": "if self.max is not None and rv > self.max:"
+    },
+    {
+      "id": "M12",
+      "operator": "negate_if",
+      "file": "src/click/types.py",
+      "line": 1537,
+      "description": "negate if-condition",
+      "index": 3393,
+      "killed": true,
+      "failing_tests": 6,
+      "source": "if not match:"
+    }
+  ],
+  "killed": 11,
+  "total": 12,
+  "kill_rate": 0.917,
+  "threshold": 0.8,
+  "enough_mutants": true,
+  "passed": true
+}

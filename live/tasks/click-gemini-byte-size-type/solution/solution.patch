@@ -1,0 +1,179 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..0c7100b 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -54,6 +54,8 @@ from .termui import secho as secho
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
++from .types import BYTESIZE as BYTESIZE
++from .types import ByteSize as ByteSize
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
+ from .types import File as File
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..e8f0ac8 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -7,6 +7,7 @@ import os
+ import stat
+ import sys
+ import typing as t
++import re
+ import uuid
+ from datetime import datetime
+ from gettext import gettext as _
+@@ -1429,6 +1430,153 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
+ 
++_PREFIX_EXPONENTS: t.Final[dict[str, int]] = {
++    "k": 1,
++    "m": 2,
++    "g": 3,
++    "t": 4,
++    "p": 5,
++    "e": 6,
++    "z": 7,
++    "y": 8,
++}
++
++_byte_size_re = re.compile(
++    r"^\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*([a-zA-Z]*)\s*$"
++)
++
++
++class ByteSizeInfoDict(ParamTypeInfoDict):
++    min: int | None
++    max: int | None
++    binary: bool
++
++
++class ByteSize(ParamType[int, t.Any]):
++    """ParamType that converts standard byte strings (e.g. '10K', '1.5MiB',
++    '2 GB') into an integer number of bytes.
++    """
++
++    name = "byte size"
++
++    min: int | None
++    max: int | None
++    binary: bool
++
++    def __init__(
++        self,
++        min: int | None = None,
++        max: int | None = None,
++        binary: bool = False,
++    ) -> None:
++        self.min = min
++        self.max = max
++        self.binary = binary
++
++    def to_info_dict(self) -> ByteSizeInfoDict:
++        return {
++            "min": self.min,
++            "max": self.max,
++            "binary": self.binary,
++            **super().to_info_dict(),
++        }
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str:
++        return "SIZE"
++
++    def _describe_range(self) -> str:
++        if self.min is None:
++            return f"x<={self.max}"
++        if self.max is None:
++            return f"x>={self.min}"
++        return f"{self.min}<=x<={self.max}"
++
++    def _get_unit_multiplier(
++        self,
++        unit_str: str,
++        value: t.Any,
++        param: Parameter | None,
++        ctx: Context | None,
++    ) -> int:
++        unit_lower = unit_str.lower()
++        if unit_lower in ("", "b", "byte", "bytes"):
++            return 1
++
++        if unit_lower.endswith(("bytes", "byte")):
++            prefix = (
++                unit_lower[:-5] if unit_lower.endswith("bytes") else unit_lower[:-4]
++            )
++        elif unit_lower.endswith("b"):
++            prefix = unit_lower[:-1]
++        else:
++            prefix = unit_lower
++
++        if prefix.endswith("i"):
++            base_prefix = prefix[:-1]
++            if base_prefix in _PREFIX_EXPONENTS:
++                return 1024 ** _PREFIX_EXPONENTS[base_prefix]
++        elif prefix in _PREFIX_EXPONENTS:
++            base = 1024 if self.binary else 1000
++            return base ** _PREFIX_EXPONENTS[prefix]
++
++        self.fail(f"{value!r} has an unknown unit '{unit_str}'.", param, ctx)
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> int:
++        if isinstance(value, bool):
++            self.fail(f"{value!r} is not a valid byte size.", param, ctx)
++
++        if isinstance(value, int):
++            rv = value
++        elif isinstance(value, str):
++            from fractions import Fraction
++
++            val_str = value.strip()
++            match = _byte_size_re.match(val_str)
++            if not match:
++                self.fail(f"{value!r} is not a valid byte size.", param, ctx)
++
++            num_str, unit_str = match.groups()
++            try:
++                num_frac = Fraction(num_str)
++            except ValueError:
++                self.fail(f"{value!r} is not a valid byte size.", param, ctx)
++
++            multiplier = self._get_unit_multiplier(unit_str, value, param, ctx)
++            total_frac = num_frac * multiplier
++
++            if total_frac.denominator != 1:
++                self.fail(
++                    f"{value!r} does not result in a whole number of bytes.",
++                    param,
++                    ctx,
++                )
++
++            rv = total_frac.numerator
++        else:
++            self.fail(f"{value!r} is not a valid byte size.", param, ctx)
++
++        if self.min is not None and rv < self.min:
++            self.fail(
++                f"{rv} is not in the range {self._describe_range()}.",
++                param,
++                ctx,
++            )
++
++        if self.max is not None and rv > self.max:
++            self.fail(
++                f"{rv} is not in the range {self._describe_range()}.",
++                param,
++                ctx,
++            )
++
++        return rv
++
++
++#: A byte size parameter.
++BYTESIZE: t.Final[ByteSize] = ByteSize()
++
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):
+     envvars: tuple[str, ...]

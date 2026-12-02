@@ -1,0 +1,6 @@
+Checking patch src/click/__init__.py...
+Checking patch src/click/types.py...
+Applied patch src/click/__init__.py cleanly.
+Applied patch src/click/types.py cleanly.
+ M src/click/__init__.py
+ M src/click/types.py

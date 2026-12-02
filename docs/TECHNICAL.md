@@ -354,6 +354,29 @@ prompts. A larger per-minute budget (paid tier, `TF_TPM_LIMIT`) gives the
 model whole methods and its own previous attempt at once, and is the most
 likely way to close it.
 
+### Live Gemini session on 2026-12-02 (`gemini-3.5-flash`)
+
+Logs: `runs/20261202-gemini-live/llm/`. Model probing with this key found:
+
+- `gemini-pro-latest`: free-tier quota 0, unusable;
+- `gemini-flash-latest`: temporarily 503 "high demand";
+- `gemini-2.5-flash`: retired for new users;
+- `gemini-3.5-flash`: works.
+
+Strict `json_schema` output was accepted. Two fixes were needed:
+
+1. The first full-context build was truncated at 16,384 output tokens,
+   because thinking tokens count against that budget. Gemini now defaults
+   to 65,536.
+2. A 503 then exhausted the SDK's quick retries. Overloads now wait
+   20/40/60 s, then switch to a fallback model.
+
+The rerun **passed**: `FullBuilder`, 1 repair loop, 8 feature tests, nop 0.0,
+oracle 1.0, and mutation 11/12 (91.7%). It is the first task in this project
+generated entirely by a live LLM. Because it is the same feature as the
+showcase task `click-byte-size-type`, it is kept in `live/` as evidence
+rather than in `tasks/` (see `live/README.md`).
+
 ## 7. Failure cases and manual fixes (honest list)
 
 During authoring, the following problems were caught by the pipeline's

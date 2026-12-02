@@ -1,0 +1,28 @@
+$ /workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-gemini-byte-size-type -a oracle -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-gemini-byte-size-type/oracle --no-delete -y -q
+  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:43 0:00:00
+
+adhoc • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 43s
+Results written to 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-gemini-byte-size-type/ora
+cle/2026-12-02__17-08-31/result.json
+Inspect results by running `harbor view 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-gemini-byte-size-type/ora
+cle`
+Share results by running `harbor upload 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-gemini-byte-size-type/ora
+cle/2026-12-02__17-08-31`
+

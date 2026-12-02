@@ -1,0 +1,28 @@
+$ /workspaces/CodingTaskFactory/.venv/bin/harbor run -p /workspaces/CodingTaskFactory/tasks/click-gemini-byte-size-type -a nop -k 1 -o /workspaces/CodingTaskFactory/.cache/harbor-jobs/click-gemini-byte-size-type/nop --no-delete -y -q
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:45 0:00:00
+
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 46s
+Results written to 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-gemini-byte-size-type/nop
+/2026-12-02__17-07-35/result.json
+Inspect results by running `harbor view 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-gemini-byte-size-type/nop
+`
+Share results by running `harbor upload 
+/workspaces/CodingTaskFactory/.cache/harbor-jobs/click-gemini-byte-size-type/nop
+/2026-12-02__17-07-35`
+

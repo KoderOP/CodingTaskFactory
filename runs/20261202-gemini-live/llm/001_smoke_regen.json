@@ -1,0 +1,14 @@
+{
+  "stage": "smoke",
+  "key": "regen",
+  "attempt": 1,
+  "backend": "gemini",
+  "model": "gemini-3.5-flash",
+  "time": "2026-12-02T16:53:31+00:00",
+  "prompt": "Return a pytest file with one test `test_ok` that asserts 1 + 1 == 2.",
+  "response": "{\"test_code\":\"def test_ok():\\n    assert 1 + 1 == 2\\n\",\"notes\":\"A simple test asserting 1 + 1 == 2.\"}",
+  "usage": {
+    "input_tokens": 131,
+    "output_tokens": 41
+  }
+}

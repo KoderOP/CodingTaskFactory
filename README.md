@@ -254,10 +254,11 @@ We followed what Harbor 0.25.0 actually expects. Details are in
 
 - The duplicate filter is a little strict: it rejected a "default subcommand" idea that was
   arguably distinct.
-- Live Groq runs (free tier, 2026-12-01 and 12-02): the propose stage works. The build stage
-  now applies and compiles the model's edits reliably (best attempt: 9 of 12 feature tests
-  passing), but no live task has passed verification yet. See TECHNICAL.md §6b. Builds can
-  be continued with `tf build <id> --resume`.
+- **Live generation works with Gemini:** `gemini-3.5-flash` generated a complete task end to
+  end (nop 0.0, oracle 1.0, 11/12 mutants caught). See [live/README.md](live/README.md).
+- **Groq free tier:** the propose stage works live. Builds there are limited by the small
+  per-minute budget and have not passed yet (best attempt: 9 of 12 feature tests). See
+  TECHNICAL.md §6b. Builds can be continued with `tf build <id> --resume`.
 
 ---
 
@@ -267,6 +268,7 @@ We followed what Harbor 0.25.0 actually expects. Details are in
 src/taskfactory/        the pipeline (CLI: `tf`); templates/ holds the Harbor scripts
 fixtures/llm/           recorded AI responses for the replay demo
 tasks/                  the six final task packages
+live/                   a task generated end to end by a live LLM (Gemini), with its evidence
 validation/             per task: nop/ and oracle/ logs, rewards, mutation.json
 runs/<ts>/              run reports, events and AI prompt/response logs
 docs/                   TECHNICAL.md, HARBOR_NOTES.md, CHECKLIST.md

@@ -1,0 +1,10 @@
+[
+  "tests/test_feature_byte_size.py::test_byte_size_basic_parsing",
+  "tests/test_feature_byte_size.py::test_byte_size_binary_option",
+  "tests/test_feature_byte_size.py::test_byte_size_bounds",
+  "tests/test_feature_byte_size.py::test_byte_size_cli",
+  "tests/test_feature_byte_size.py::test_byte_size_errors",
+  "tests/test_feature_byte_size.py::test_byte_size_fractional",
+  "tests/test_feature_byte_size.py::test_byte_size_info_dict_and_metavar",
+  "tests/test_feature_byte_size.py::test_byte_size_int_and_bool"
+]
