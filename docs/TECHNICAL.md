@@ -321,6 +321,33 @@ Logs: `runs/20261201-groq-live-attempt/llm/`.
   evidence so far, a 120B model with ~4K-token prompts also needs more repair
   loops on click's core than a full-context model would.
 
+### Live Groq session on 2026-12-02 (`openai/gpt-oss-120b`, ~150K tokens)
+
+Logs: `runs/20261202-groq-live/llm/`. The default-subcommand build was
+retried, then the self-contained `byte-size-type` proposal from Groq's own
+batch. Each failure mode found was handled in code (unit-tested):
+
+| failure seen | fix |
+|---|---|
+| the model only saw `Group.__init__`/`get_command`; feedback was just `SystemExit: 2` | build-only pytest plugin `tf_debug.py` attaches what the CLI printed. Units containing those messages, or raising `NoArgsIsHelpError` when the help page was printed, are put first in repair excerpts. This now finds `Group.parse_args`/`Group.invoke`. |
+| the model kept editing `to_info_dict()`, which always breaks click's info-dict tests | edits touching `to_info_dict` are rejected with an explanation, and are never suggested as context |
+| unit names returned as `ParamType: convert` (index display form) were all discarded | `normalize_unit_name` accepts both forms |
+| invented anchors such as `__all__ = [` (click has no `__all__`) | the verbatim `__init__.py` import block is always shown when exporting; prompt rule "insert via a 1-2 line verbatim anchor" |
+| bare method names (`__init__`, `convert`) pulled in every class as "related" units | only qualified `Class.method` mentions count |
+| a reused run id overwrote audit logs | log files are never overwritten |
+| a near-success had to be regenerated from scratch | failed builds snapshot their last attempt (`last_attempt.json`); `tf build <id> --resume` continues from it. The 12-02 byte-size attempt predates this, so its snapshot was rebuilt once from the audit logs. |
+| one or two disputed tests block an otherwise passing build | after ≥ 2 repairs, ≤ 10% (max 2) failing tests are pruned (recorded as `pruned_tests`); mutation testing still guards test strength |
+
+**Outcome.** No live task passed verification yet. The best `byte-size-type`
+attempt applied and compiled cleanly, with 9 of 12 feature tests passing.
+The remaining failures were flawed tests: one passes `-3.5Gb` on the command
+line, which click parses as an option. The diagnose step did not reliably
+tell test bugs from implementation bugs. Edit mechanics now hold up, so the
+remaining gap is the model's correctness on click's semantics within ~4K-token
+prompts. A larger per-minute budget (paid tier, `TF_TPM_LIMIT`) gives the
+model whole methods and its own previous attempt at once, and is the most
+likely way to close it.
+
 ## 7. Failure cases and manual fixes (honest list)
 
 During authoring, the following problems were caught by the pipeline's

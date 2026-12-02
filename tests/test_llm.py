@@ -265,3 +265,13 @@ def test_groq_daily_quota_message(monkeypatch, tmp_path):
     completions.with_raw_response.create = create
     with pytest.raises(LLMError, match=r"daily token quota.*retry in 6m31.8s"):
         llm.structured("propose", "c", "p", ProposalBatch)
+
+
+def test_logs_never_overwrite(tmp_path):
+    d = tmp_path / "fixtures" / "propose"
+    d.mkdir(parents=True)
+    (d / "candidates.json").write_text('{"proposals": []}')
+    for _ in range(2):  # two processes reusing the same run directory
+        llm = LLM(tmp_path / "log", backend="replay", replay_dir=tmp_path / "fixtures")
+        llm.structured("propose", "candidates", "p", ProposalBatch)
+    assert len(list((tmp_path / "log").glob("*.json"))) == 2

@@ -30,6 +30,7 @@ def run_pytest(
     targets: list[str] | None = None,
     extra_args: list[str] | None = None,
     timeout: float = 900,
+    debug_output: bool = False,
 ) -> PytestRun:
     """Run pytest in ``image`` with ``checkout`` mounted at /app.
 
@@ -52,6 +53,7 @@ def run_pytest(
             "-w", "/app",
             image,
             "python", "-m", "pytest", "-p", "no:cacheprovider", "-p", "tf_results",
+            *(["-p", "tf_debug"] if debug_output else []),
             "-q", "-rfE", *(extra_args or []), *(targets or ["tests"]),
         ]
         proc = run(cmd, check=False, timeout=timeout)

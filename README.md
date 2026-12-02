@@ -248,8 +248,10 @@ We followed what Harbor 0.25.0 actually expects. Details are in
 
 - The duplicate filter is a little strict: it rejected a "default subcommand" idea that was
   arguably distinct.
-- Live Groq run (free tier, 2026-12-01): the propose stage works. The build stage has not yet
-  produced a passing task, and the daily token quota ran out during debugging (TECHNICAL.md §6b).
+- Live Groq runs (free tier, 2026-12-01 and 12-02): the propose stage works. The build stage
+  now applies and compiles the model's edits reliably (best attempt: 9 of 12 feature tests
+  passing), but no live task has passed verification yet. See TECHNICAL.md §6b. Builds can
+  be continued with `tf build <id> --resume`.
 
 ---
 

@@ -36,6 +36,8 @@ def _main(argv: list[str] | None = None) -> int:
     s.add_argument("--offline", action="store_true", help="skip GitHub PR search")
     s = sub.add_parser("build", help="LLM writes instruction, patch, tests; verify + repair")
     s.add_argument("id")
+    s.add_argument("--resume", action="store_true",
+                   help="continue repairing the last failed attempt (fresh loop budget)")
     s = sub.add_parser("package", help="emit the Harbor task folder")
     s.add_argument("id")
     s.add_argument("--no-lint", action="store_true")
@@ -72,7 +74,7 @@ def _main(argv: list[str] | None = None) -> int:
                "verdicts": {k: v["status"] for k, v in r["verdicts"].items()}}
     elif a.cmd == "build":
         from .build import build
-        out = build(rc, a.id)
+        out = build(rc, a.id, resume=a.resume)
         out.pop("history", None)
     elif a.cmd == "package":
         from .package import package

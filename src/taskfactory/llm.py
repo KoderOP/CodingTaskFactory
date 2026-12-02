@@ -335,4 +335,9 @@ class LLM:
     def _log(self, stage: str, key: str, record: dict[str, Any]) -> None:
         self.seq += 1
         safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", key)
-        write_json(self.log_dir / f"{self.seq:03d}_{stage}_{safe}.json", record)
+        path = self.log_dir / f"{self.seq:03d}_{stage}_{safe}.json"
+        n = 2
+        while path.exists():  # a reused run id must never overwrite audit logs
+            path = self.log_dir / f"{self.seq:03d}_{stage}_{safe}.{n}.json"
+            n += 1
+        write_json(path, record)

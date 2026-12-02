@@ -231,3 +231,143 @@ def test_apply_unescapes_literal_newlines(tree):
     edit = FileEdit(path="src/click/a.py", search="x = 1\\ny = 2\\n", replace="x = 1\\ny = 3\\n")
     apply_edits(tree, [edit])
     assert (tree / "src/click/a.py").read_text() == "x = 1\ny = 3\nx = 1\n"
+
+
+CLICK_OUT = """tests/test_x.py:11: AssertionError
+--------------------------------- click output ---------------------------------
+$ cli [] -> exit 2, exception SystemExit
+Usage: cli [OPTIONS] COMMAND [ARGS]...
+
+Options:
+  --help  Show this message and exit.
+______________________________ test_two ______________________________
+--------------------------------- click output ---------------------------------
+$ cli [] -> exit 2, exception SystemExit
+Usage: cli [OPTIONS] COMMAND [ARGS]...
+
+Error: Missing command.
+=========================== short test summary info ============================
+"""
+
+
+def test_click_output_sections():
+    from taskfactory.build import click_output_sections
+
+    text = click_output_sections(CLICK_OUT)
+    assert text.count("$ cli []") == 2
+    assert "Error: Missing command." in text
+    assert "short test summary" not in text
+
+
+def test_units_matching_output(tmp_path):
+    from taskfactory.build import units_matching_output
+
+    (tmp_path / "src" / "click").mkdir(parents=True)
+    (tmp_path / "src" / "click" / "core.py").write_text(
+        "class Group:\n"
+        "    def parse_args(self, ctx, args):\n"
+        "        raise NoArgsIsHelpError(ctx)\n"
+        "    def invoke(self, ctx):\n"
+        "        ctx.fail(_('Missing command.'))\n"
+        "    def other(self):\n"
+        "        pass\n"
+    )
+    found = units_matching_output(tmp_path, ["src/click/core.py"], CLICK_OUT)
+    assert found == ["Group.parse_args", "Group.invoke"]
+
+
+def test_apply_rejects_protected_methods(tree):
+    edit = FileEdit(path="src/click/a.py", search="y = 2\n",
+                    replace="y = 2\ndef to_info_dict(self):\n    return {}\n")
+    with pytest.raises(EditError, match="do not modify to_info_dict"):
+        apply_edits(tree, [edit])
+
+
+@pytest.mark.parametrize(("raw", "expected"), [
+    ("ParamType: convert", "ParamType.convert"), ("Group.add_command", "Group.add_command"),
+    ("`Option`", "Option"), ("click.Context.invoke", "Context.invoke"), ("Group:", "Group"),
+])
+def test_normalize_unit_name(raw, expected):
+    from taskfactory.build import normalize_unit_name
+
+    assert normalize_unit_name(raw) == expected
+
+
+TESTS = '''import pytest
+
+
+def test_a():
+    pass
+
+
+@pytest.mark.parametrize("x", [1, 2])
+def test_b(x):
+    pass
+
+
+def test_c():
+    pass
+'''
+IDS = [f"tests/test_feature_x.py::{n}" for n in
+       ("test_a", "test_b[1]", "test_b[2]", "test_c", "test_d", "test_e", "test_f", "test_g",
+        "test_h", "test_i", "test_j")]
+
+
+def test_prune_candidates_rules():
+    from taskfactory.build import prune_candidates
+
+    ok = {"feature_test_ids": IDS, "with_patch_failing": [IDS[0]]}
+    assert prune_candidates(ok) == [IDS[0]]
+    assert prune_candidates({**ok, "p2p_failing": ["x"]}) == []
+    assert prune_candidates({**ok, "pass_without_patch": ["x"]}) == []
+    assert prune_candidates({**ok, "with_patch_failing": [IDS[0], "<collect>::f"]}) == []
+    assert prune_candidates({**ok, "with_patch_failing": IDS[:3]}) == []  # more than 10%
+    few = {"feature_test_ids": IDS[:5], "with_patch_failing": [IDS[0]]}
+    assert prune_candidates(few) == []  # fewer than 5 would remain
+
+
+def test_prune_tests_removes_whole_functions_only():
+    from taskfactory.build import prune_tests
+
+    code, names = prune_tests(TESTS, [IDS[0], IDS[1]], IDS)
+    assert names == ["test_a"]  # test_b[2] still passes, so test_b stays
+    assert "def test_a" not in code and "def test_b" in code and "def test_c" in code
+    code, names = prune_tests(TESTS, [IDS[1], IDS[2]], IDS)
+    assert names == ["test_b"]
+    assert "parametrize" not in code and "def test_b" not in code
+    compile(code, "t.py", "exec")
+
+
+def test_build_prunes_disputed_test_after_two_loops(fake_env, monkeypatch):
+    many = [f"tests/test_feature_demo.py::test_{i}" for i in range(10)]
+    code = "".join(f"def test_{i}():\n    pass\n\n\n" for i in range(10))
+    good = GOOD.model_copy(update={"test_code": code})
+    calls = {"n": 0}
+
+    def verify(state, p2p, patched, pristine, test_rel):
+        calls["n"] += 1
+        text = (patched / test_rel).read_text()
+        if "def test_3" in text:
+            return {"ok": False, "feature_test_ids": many, "with_patch_failing": [many[3]]}
+        return {"ok": True, "fail_to_pass": [m for m in many if m != many[3]]}
+
+    monkeypatch.setattr(build_mod, "verify", verify)
+    llm = FakeLLM([good, good, good])
+    result = build_mod.build(_rc(fake_env, llm), "demo-feature")
+    assert result["pruned_tests"] == ["test_3"]
+    assert result["repair_loops"] == 2  # pruning only after two real repairs
+    assert len(result["fail_to_pass"]) == 9
+
+
+def test_build_failure_snapshot_and_resume(fake_env, monkeypatch):
+    monkeypatch.setattr(build_mod, "verify", lambda *a: {"ok": False, "pass_without_patch": ["t"]})
+    with pytest.raises(RuntimeError, match="--resume"):
+        build_mod.build(_rc(fake_env, FakeLLM([GOOD] * 5)), "demo-feature")
+    snap = json.loads((fake_env.builds / "demo-feature" / "last_attempt.json").read_text())
+    assert snap["loops"] == MAX_REPAIR_LOOPS
+
+    monkeypatch.setattr(build_mod, "verify", lambda *a: {"ok": True, "fail_to_pass": ["t::x"]})
+    llm = FakeLLM([])
+    result = build_mod.build(_rc(fake_env, llm), "demo-feature", resume=True)
+    assert result["status"] == "ok" and result["resumed_after_loops"] == MAX_REPAIR_LOOPS
+    assert llm.keys == []  # resumed from the snapshot, no new generation

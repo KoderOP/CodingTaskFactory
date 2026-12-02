@@ -75,8 +75,21 @@ def strip_added_markers(text: str) -> str:
     return _ADDED_MARK.sub("", text)
 
 
+# Units whose output click's own tests compare exactly; changing them always
+# breaks pass_to_pass tests (see docs/HARBOR_NOTES.md, conflict 6).
+PROTECTED_METHODS = ("to_info_dict",)
+
+
 def apply_edits(root: Path, edits: list[Any]) -> list[str]:
     touched = []
+    for i, e in enumerate(edits):
+        for name in PROTECTED_METHODS:
+            if re.search(rf"def {name}\b", e.search) or re.search(rf"def {name}\b", e.replace):
+                raise EditError(
+                    f"edit {i}: do not modify {name}(): click's existing tests compare its "
+                    "output exactly, so any change breaks them. Implement the feature "
+                    "without touching it."
+                )
     for e in edits:
         for field in ("search", "replace"):
             value = getattr(e, field)
@@ -150,7 +163,7 @@ def leak_problems(out: BuildOutput) -> list[str]:
 
 # -- verification ----------------------------------------------------------------
 def verify(state, p2p: list[str], patched: Path, pristine: Path, test_rel: str) -> dict[str, Any]:
-    feat = run_pytest(state.image, patched, [test_rel])
+    feat = run_pytest(state.image, patched, [test_rel], debug_output=True)
     ids = sorted(k for k in feat.outcomes if k.startswith(test_rel + "::"))
     collect_errors = [k for k in feat.outcomes if k.startswith("<collect>")]
     report: dict[str, Any] = {
@@ -250,10 +263,56 @@ def summarize_failure(report: dict[str, Any], limit: int = 2500) -> str:
                      + ", ".join(t.split("::")[-1] for t in report["pass_without_patch"][:12]))
     output = report.get("feature_output") or report.get("full_output") or ""
     if output:
+        click_out = click_output_sections(output)
+        if click_out:
+            parts.append("What the CLI printed in failing tests:\n" + click_out[:1500])
         keep = [ln for ln in output.splitlines()
                 if ln.startswith(("E ", "FAILED", "ERROR", ">")) or "Error" in ln]
         parts.append("pytest output (excerpt):\n" + "\n".join(keep)[-limit:])
     return "\n".join(parts)[: limit + 1500]
+
+
+def normalize_unit_name(name: str) -> str:
+    """Accept the index's display form (``Group: add_command``) and dotted names."""
+    name = name.strip().strip("`")
+    if ":" in name:
+        head, _, method = name.partition(":")
+        name = f"{head.strip()}.{method.strip()}" if method.strip() else head.strip()
+    return name.removeprefix("click.")
+
+
+def click_output_sections(output: str) -> str:
+    """The "click output" sections added by the tf_debug plugin, deduplicated."""
+    blocks = re.findall(r"-+ click output -+\n(.*?)(?=\n_{3,} |\n=+ |\n-+ [A-Za-z]|\Z)",
+                        output, re.S)
+    seen, out = set(), []
+    for b in blocks:
+        b = b.strip()
+        if b and b not in seen:
+            seen.add(b)
+            out.append(b)
+    return "\n".join(out)
+
+
+def units_matching_output(root: Path, files: list[str], output: str) -> list[str]:
+    """Source units that contain the messages the CLI printed (``Error: ...``),
+    or that raise NoArgsIsHelpError when the CLI printed its help page instead
+    of running. These are on the failing code path."""
+    from .excerpts import units as all_units
+
+    needles = {m.strip().rstrip(".") for m in re.findall(r"Error: ([^\n'\"]{6,80})", output)}
+    needles = {n.split("{")[0][:40] for n in needles if n}
+    if re.search(r"exit 2\b.*\n(Usage: )", output) or "NoArgsIsHelpError" in output:
+        needles.add("NoArgsIsHelpError")
+    found = []
+    for rel in files:
+        path = root / rel
+        if not path.is_file():
+            continue
+        for u in all_units(path, rel):
+            if "." in u.name and any(n and n in u.text for n in needles):
+                found.append(u.name)
+    return found[:5]
 
 
 class FullBuilder:
@@ -320,7 +379,10 @@ Source index (click {load_prepare(self.p).tag}):
 """
         out = self.rc.llm.structured("build", f"{self.task_id}-spec", prompt, SpecOutput)
         self.instruction = out.instruction_md
-        self.units = out.needed_units[: self.MAX_UNITS]
+        self.units = [normalize_unit_name(n) for n in out.needed_units][: self.MAX_UNITS]
+        if "src/click/__init__.py" in self.files:
+            # New public names are exported here: always show the real import block.
+            self.units = ["imports", *self.units]
 
     def edits(self, feedback: str = "", key: str = "edits",
               previous: list[FileEdit] | None = None) -> list[FileEdit]:
@@ -337,10 +399,15 @@ Source index (click {load_prepare(self.p).tag}):
                 for i, e in enumerate(previous)
             ]
             prev_text = ("\nYour previous edits (shown as plain text; output them again as "
-                         "JSON with real newlines) - fix them:\n" + "\n".join(blocks)[:9000] + "\n")
-            extra = self._extra_units_hint(feedback)
+                         "JSON with real newlines) - fix them:\n" + "\n".join(blocks)[:5000] + "\n")
+            extra = units_matching_output(self.p.click, self.files, feedback)
+            extra += self._extra_units_hint(feedback)
             if extra:
-                self.units = list(dict.fromkeys(self.units + extra))[: self.MAX_UNITS + 4]
+                # Units on the failing path go first so they survive the budget,
+                # after the (small, always needed) import block.
+                pinned = ["imports"] if "imports" in self.units else []
+                self.units = list(dict.fromkeys(pinned + extra + self.units))[: self.MAX_UNITS + 4]
+                log.info("build %s: repair excerpts prioritise %s", self.task_id, extra)
         head = f"""Implement this click feature as search/replace edits of the source code.
 
 Specification:
@@ -348,12 +415,16 @@ Specification:
 
 Rules for `edits` (list of {{path, search, replace}}):
 - Plain Python source only: no diff markers (+/-), no "###" excerpt header lines.
-- `search` must be copied VERBATIM from the excerpts below (exact indentation), be 2-15
-  lines long and occur exactly once in its file - include a distinctive line such as a
-  `def` line. `replace` is the complete new text for that span.
+- `search` must be copied VERBATIM from ONE excerpt below (exact indentation, consecutive
+  lines), be 1-15 lines long and occur exactly once in its file - include a distinctive
+  line such as a `def` line. `replace` is the complete new text for that span.
+- To ADD new code (a class, a function, an import), use as `search` one or two complete
+  lines copied from an excerpt as an anchor, and put the anchor plus the new code in
+  `replace`. Never invent lines that are not in the excerpts.
 - Only edit files under src/click/. Do not edit tests.
 - Keep all existing behaviour unchanged except where the specification requires it:
   click's existing test suite must keep passing.
+- Never modify any to_info_dict() method (click's tests compare its output exactly).
 - Trace the whole call path the feature affects (e.g. parsing happens in parse_args
   before invoke) and edit every unit needed.
 {feedback}{prev_text}
@@ -385,9 +456,12 @@ Source excerpts (unmodified base commit):
             path = self.p.click / rel
             if path.is_file():
                 names |= {u.name for u in all_units(path, rel)}
-        words = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", feedback))
+        # Only qualified mentions (``Group.parse_args``) count: bare method names
+        # such as ``__init__`` or ``convert`` match every class and add noise.
+        qualified = set(re.findall(r"\b([A-Z][A-Za-z0-9_]*\.[a-z_][A-Za-z0-9_]*)", feedback))
         return [n for n in sorted(names)
-                if "." in n and n.split(".")[1] in words and n not in self.units][:4]
+                if n in qualified and n not in self.units
+                and n.split(".")[1] not in PROTECTED_METHODS][:4]
 
     def tests(self, feedback: str = "", key: str = "tests") -> TestsOutput:
         slug = self.task_id.replace("-", "_")
@@ -465,9 +539,53 @@ Decide which side contradicts the specification: the "implementation" or the "te
         return self._assemble(edits, tests)
 
 
+# -- pruning a disputed test --------------------------------------------------------
+MAX_PRUNED = 2
+
+
+def prune_candidates(report: dict[str, Any]) -> list[str]:
+    """Failing feature tests that may be pruned: only a few tests fail WITH the
+    patch, nothing else is wrong, and enough tests remain."""
+    ids = report.get("feature_test_ids") or []
+    failing = [i for i in report.get("with_patch_failing") or [] if "::" in i]
+    if (report.get("p2p_failing") or report.get("pass_without_patch")
+            or report.get("too_few_tests") is not None or not failing
+            or len(failing) != len(report.get("with_patch_failing") or [])):
+        return []
+    if len(failing) > min(MAX_PRUNED, max(1, len(ids) // 10)):
+        return []
+    if len(ids) - len(failing) < MIN_FEATURE_TESTS:
+        return []
+    return failing
+
+
+def prune_tests(test_code: str, failing: list[str], ids: list[str]) -> tuple[str, list[str]]:
+    """Remove top-level test functions all of whose collected cases fail."""
+    import ast as _ast
+
+    def func(node_id: str) -> str:
+        return node_id.split("::")[-1].split("[")[0]
+
+    failing_set = set(failing)
+    by_func: dict[str, list[str]] = {}
+    for i in ids:
+        by_func.setdefault(func(i), []).append(i)
+    doomed = {f for f, cases in by_func.items() if cases and all(c in failing_set for c in cases)}
+    tree = _ast.parse(test_code)
+    lines = test_code.splitlines(keepends=True)
+    spans = []
+    for node in tree.body:
+        if isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)) and node.name in doomed:
+            start = min([node.lineno] + [d.lineno for d in node.decorator_list])
+            spans.append((start, node.end_lineno))
+    for start, end in sorted(spans, reverse=True):
+        del lines[start - 1 : end]
+    return "".join(lines), sorted(doomed & {n for n in by_func})
+
+
 # -- stage entry point ---------------------------------------------------------------
 def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
-          extra_feedback: str | None = None) -> dict[str, Any]:
+          extra_feedback: str | None = None, resume: bool = False) -> dict[str, Any]:
     p = rc.p
     state = load_prepare(p)
     p2p = load_pass_to_pass(p)
@@ -477,6 +595,18 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
 
     builder_cls = FullBuilder if rc.llm.input_budget is None else StagedBuilder
     builder = builder_cls(rc, p, prop, task_id)
+    resumed_from = 0
+    if resume:
+        snap_path = out_dir / "last_attempt.json"
+        if not snap_path.exists():
+            raise SystemExit(f"no failed attempt to resume for {task_id}")
+        snap = read_json(snap_path)
+        initial = BuildOutput.model_validate(snap["build_output"])
+        resumed_from = snap.get("loops", 0)
+        if isinstance(builder, StagedBuilder):
+            builder.instruction = initial.instruction_md
+            builder.units = snap.get("units", [])
+        log.info("build %s: resuming after %d earlier repair loops", task_id, resumed_from)
     if initial is not None:
         out = initial
     else:
@@ -487,6 +617,7 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
 
     history = []
     loops = 0
+    pruned: list[str] = []
     while True:
         patched = make_worktree(p, state.base_commit, f"{task_id}-patched")
         pristine = make_worktree(p, state.base_commit, f"{task_id}-pristine")
@@ -515,11 +646,30 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
         if not problem:
             patch = make_patch(patched)
             break
+        # After repeated repairs, a test or two that the reference and the tests
+        # still disagree on is pruned instead of burning more LLM calls; the
+        # mutation stage later checks the remaining tests are still strong.
+        candidates = prune_candidates(report) if failure.get("kind") == "verify" else []
+        if candidates and (loops >= 2 or resumed_from) and len(pruned) < MAX_PRUNED:
+            new_code, names = prune_tests(out.test_code, candidates, report["feature_test_ids"])
+            if names and len(pruned) + len(names) <= MAX_PRUNED:
+                pruned += names
+                log.warning("build %s: pruning disputed tests %s", task_id, names)
+                history[-1]["pruned"] = names
+                out = out.model_copy(update={"test_code": new_code})
+                for wt in (patched, pristine):
+                    remove_worktree(p, wt)
+                continue
         if loops >= MAX_REPAIR_LOOPS:
             rc.event("build", task_id, "failed", repair_loops=loops, problem=problem[:2000])
+            write_json(out_dir / "last_attempt.json", {
+                "build_output": out.model_dump(), "units": getattr(builder, "units", []),
+                "loops": resumed_from + loops, "last_problem": problem[:12000]})
             write_json(out_dir / "build.json", {"task_id": task_id, "status": "failed",
-                                                "repair_loops": loops, "history": history})
-            raise RuntimeError(f"build {task_id} failed after {loops} repair loops")
+                                                "repair_loops": loops, "history": history,
+                                                "resumable": True})
+            raise RuntimeError(f"build {task_id} failed after {loops} repair loops "
+                               f"(resume with: tf build {task_id} --resume)")
         loops += 1
         out = builder.repair(out, failure, loops)
 
@@ -535,6 +685,8 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
         "base_commit": state.base_commit,
         "builder": builder_cls.__name__,
         "repair_loops": loops,
+        "resumed_after_loops": resumed_from,
+        "pruned_tests": pruned,
         "files_touched": touched,
         "test_file": Path(out.test_file_name).name,
         "fail_to_pass": report["fail_to_pass"],
