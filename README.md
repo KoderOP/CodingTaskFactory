@@ -198,10 +198,11 @@ Each stage is its own command, so you can rerun any step on its own:
 | `tf prepare` | Clone click, check out 8.5.1, build the base image, run click's tests (they must be green) |
 | `tf mine` | Read click's code and save an API map for the AI (`.cache/state/repo_map.json`) |
 | `tf propose --count N` | AI suggests features; code checks they're new upstream and not duplicates |
-| `tf build <id>` | AI writes the instruction, solution and tests; verified in Docker, with up to 4 repair loops |
+| `tf build <id>` | AI writes the instruction, solution and tests; verified in Docker, with up to 4 repair loops. The proposal comes from the run that created it (`--from-run` to choose) |
 | `tf package <id>` | Write the Harbor task folder and run `harbor lint` |
 | `tf validate <id\|--all>` | Run Harbor's nop and oracle checks and save the logs |
 | `tf mutate <id\|--all>` | Break the solution on purpose; tests must catch at least 80% of the breakages |
+| `tf improve-tests <task>` | Below 80%: send the surviving breakages to the AI for stronger tests, then re-verify, re-run Harbor and mutation testing |
 | `tf run --count N` | All of the above, plus a final `report.md` and `report.json` |
 
 ### Guardrails
@@ -223,9 +224,28 @@ exact JSON format the API returns (`fixtures/llm/`) and **replayed through the r
 Everything after the AI step ran for real: schema checks, the novelty search, duplicate
 filtering, Docker verification, `harbor lint`, the Harbor runs and mutation testing.
 
-That's why `make demo` works without a key. `make generate` runs the same pipeline against
-the live **Groq** API. *(Update after your live run: "A live run on <date> generated N tasks;
-see `runs/<ts>/`.")*
+That's why `make demo` works without a key. `make generate` runs the same pipeline against a
+live LLM.
+
+### Live generation status
+
+**The live backend is Google Gemini, not the Anthropic API named in the brief.** The project
+owner chose Gemini (and Groq) as the live providers; the Anthropic backend was replaced. The
+committed showcase tasks did not come from any live API (see above).
+
+On 2026-12-02, `gemini-3.5-flash` generated two tasks end to end from live Groq proposals. No
+recorded fixtures were involved, and every check ran for real:
+
+| task | build | Harbor nop / oracle | mutation testing | verdict |
+|---|---|---|---|---|
+| ByteSize ParamType ([`live/`](live/README.md)) | passed after 1 repair loop | 0.0 / 1.0 | 11/12 caught (91.7%) | **accepted** |
+| Group default subcommand ([`live/rejected/`](live/rejected/README.md)) | passed after 1 repair loop | 0.0 / 1.0 | 8/12 (66.7%), then 9/12 (**75%**) after automatic test regeneration | **rejected** (below 80%) |
+
+The rejected task's tests let real breakages through. Nothing checks a subcommand followed by
+extra arguments, and nothing checks that a group without a default still behaves as before. An
+agent could pass with a sloppy solution, so the mutation gate rejected it without human
+review. Groq's free tier proposes features well, but its 8,000 tokens/minute budget has not
+yet produced a passing build (TECHNICAL.md §6b).
 
 Full details: [docs/TECHNICAL.md](docs/TECHNICAL.md), sections 4 and 7.
 
@@ -254,8 +274,9 @@ We followed what Harbor 0.25.0 actually expects. Details are in
 
 - The duplicate filter is a little strict: it rejected a "default subcommand" idea that was
   arguably distinct.
-- **Live generation works with Gemini:** `gemini-3.5-flash` generated a complete task end to
-  end (nop 0.0, oracle 1.0, 11/12 mutants caught). See [live/README.md](live/README.md).
+- **Live generation (Gemini):** 1 accepted and 1 rejected task so far (see "Live generation
+  status" above). Live-generated tests are the weak point: the mutation gate is what keeps them
+  honest. Raise weak tests with `tf improve-tests <task>`.
 - **Groq free tier:** the propose stage works live. Builds there are limited by the small
   per-minute budget and have not passed yet (best attempt: 9 of 12 feature tests). See
   TECHNICAL.md §6b. Builds can be continued with `tf build <id> --resume`.
@@ -268,7 +289,8 @@ We followed what Harbor 0.25.0 actually expects. Details are in
 src/taskfactory/        the pipeline (CLI: `tf`); templates/ holds the Harbor scripts
 fixtures/llm/           recorded AI responses for the replay demo
 tasks/                  the six final task packages
-live/                   a task generated end to end by a live LLM (Gemini), with its evidence
+live/                   tasks generated end to end by a live LLM (Gemini): one accepted,
+                        one rejected by the mutation gate (live/rejected/), with evidence
 validation/             per task: nop/ and oracle/ logs, rewards, mutation.json
 runs/<ts>/              run reports, events and AI prompt/response logs
 docs/                   TECHNICAL.md, HARBOR_NOTES.md, CHECKLIST.md

@@ -98,7 +98,8 @@ def fake_env(tmp_path, monkeypatch):
     monkeypatch.setattr(build_mod, "load_prepare",
                         lambda p_: SimpleNamespace(base_commit="0" * 40, image="img"))
     monkeypatch.setattr(build_mod, "load_pass_to_pass", lambda p_: ["old::t"])
-    monkeypatch.setattr(build_mod, "load_proposal", lambda p_, i: (PROP, {}))
+    monkeypatch.setattr(build_mod, "load_proposal",
+                        lambda p_, i, **kw: (PROP, {}, tmp_path / "proposals.json"))
     monkeypatch.setattr(build_mod, "make_worktree", make_worktree)
     monkeypatch.setattr(build_mod, "build_prompt", lambda p_, prop: "initial prompt")
     monkeypatch.setattr(build_mod, "remove_worktree", lambda p_, wt: None)

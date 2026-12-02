@@ -1,0 +1,84 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..4610a86 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1738,6 +1738,7 @@ class Group(Command):
+         subcommand_metavar: str | None = None,
+         chain: bool = False,
+         result_callback: t.Callable[..., t.Any] | None = None,
++        default_command: str | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
+@@ -1751,10 +1752,11 @@ class Group(Command):
+         self.commands = commands
+ 
+         if no_args_is_help is None:
+-            no_args_is_help = not invoke_without_command
++            no_args_is_help = not invoke_without_command and default_command is None
+ 
+         self.no_args_is_help = no_args_is_help
+         self.invoke_without_command = invoke_without_command
++        self.default_command = default_command
+ 
+         if subcommand_metavar is None:
+             # When the group can run without a subcommand, the leading command
+@@ -2004,16 +2006,42 @@ class Group(Command):
+                     formatter.write_dl(rows)
+ 
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+-        if not args and self.no_args_is_help and not ctx.resilient_parsing:
++        if (
++            not args
++            and self.no_args_is_help
++            and self.default_command is None
++            and not ctx.resilient_parsing
++        ):
+             raise NoArgsIsHelpError(ctx)
+ 
+         rest = super().parse_args(ctx, args)
+ 
+         if self.chain:
+-            ctx._protected_args = rest
+-            ctx.args = []
++            if not rest and self.default_command is not None:
++                ctx._protected_args = [self.default_command]
++                ctx.args = []
++            else:
++                ctx._protected_args = rest
++                ctx.args = []
+         elif rest:
+-            ctx._protected_args, ctx.args = rest[:1], rest[1:]
++            cmd_name = make_str(rest[0])
++            is_subcmd = self.get_command(ctx, cmd_name) is not None
++            if not is_subcmd and ctx.token_normalize_func is not None:
++                is_subcmd = (
++                    self.get_command(ctx, ctx.token_normalize_func(cmd_name))
++                    is not None
++                )
++
++            if is_subcmd:
++                ctx._protected_args, ctx.args = rest[:1], rest[1:]
++            elif self.default_command is not None:
++                ctx._protected_args = [self.default_command]
++                ctx.args = rest
++            else:
++                ctx._protected_args, ctx.args = rest[:1], rest[1:]
++        elif self.default_command is not None:
++            ctx._protected_args = [self.default_command]
++            ctx.args = []
+ 
+         return ctx.args
+ 
+@@ -2106,6 +2134,11 @@ class Group(Command):
+         # resolve things like --help which now should go to the main
+         # place.
+         if cmd is None and not ctx.resilient_parsing:
++            if self.default_command is not None and cmd_name == self.default_command:
++                raise ClickException(
++                    f"Default command '{self.default_command}' not found in group"
++                    f" '{self.name}'"
++                )
+             if _split_opt(cmd_name)[0]:
+                 self.parse_args(ctx, args)
+             raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)

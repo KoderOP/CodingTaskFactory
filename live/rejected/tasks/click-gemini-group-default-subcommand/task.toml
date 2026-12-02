@@ -1,0 +1,142 @@
+schema_version = "1.4"
+artifacts = [
+    "/app/src",
+]
+
+[task]
+name = "tracii/click-tf_results.py"
+version = "1.0.0"
+description = "Support a default subcommand for Group"
+authors = [
+    { name = "tracii-task-factory" },
+]
+keywords = [
+    "click",
+    "python",
+    "new-feature",
+    "command-groups",
+]
+
+[metadata]
+repo_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+base_tag = "8.5.1"
+license = "BSD-3-Clause"
+difficulty = "medium"
+category = "new-feature"
+feature_area = "command-groups"
+tags = [
+    "click",
+    "command-groups",
+    "new-feature",
+]
+author_name = "tracii-task-factory"
+author_email = "unknown"
+expert_time_estimate_min = 45.0
+junior_time_estimate_min = 120.0
+public_api = [
+    "click.Group.default_command",
+]
+files_touched = [
+    "src/click/core.py",
+]
+fail_to_pass_count = 9
+pass_to_pass_count = 2434
+repair_loops = 1
+max_repair_loops = 4
+packaged_at = "2026-12-02T17:26:44+00:00"
+
+[metadata.fingerprint]
+area = "command-groups"
+files = [
+    "src/click/core.py",
+]
+api_tokens = [
+    "command",
+    "default",
+    "group",
+]
+text_tokens = [
+    "argument",
+    "arguments",
+    "attribute",
+    "been",
+    "behaviour",
+    "command",
+    "commands",
+    "context",
+    "default",
+    "designated",
+    "does",
+    "error",
+    "exception",
+    "executed",
+    "executes",
+    "exist",
+    "existing",
+    "found",
+    "group",
+    "had",
+    "help",
+    "instantiated",
+    "invoked",
+    "invoking",
+    "keyword",
+    "mapping",
+    "may",
+    "message",
+    "name",
+    "object",
+    "original",
+    "provided",
+    "raises",
+    "receives",
+    "registered",
+    "resolves",
+    "runs",
+    "set",
+    "show",
+    "specified",
+    "string",
+    "subcommand",
+    "typed",
+    "unchanged",
+    "without",
+]
+
+[metadata.novelty_check]
+novel = true
+checked_at = "2026-12-01T17:07:06+00:00"
+refs_searched = [
+    "origin/main",
+]
+argument = "A new Group parameter named default_command that takes the name of a subcommand."
+
+[metadata.novelty_check.terms.default_command]
+source_hits = 0
+pr_hits = []
+blocking_open_prs = 0
+
+[metadata.novelty_check.terms.DefaultSubcommandError]
+source_hits = 0
+pr_hits = []
+blocking_open_prs = 0
+
+[metadata.generated_by]
+backend = "gemini"
+model = "gemini-3.5-flash"
+builder = "FullBuilder"
+
+[verifier]
+timeout_sec = 900.0
+environment_mode = "separate"
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 3600.0
+user = "agent"
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 1
+memory_mb = 2048

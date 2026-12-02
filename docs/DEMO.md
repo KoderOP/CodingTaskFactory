@@ -94,29 +94,52 @@ We break the reference solution on purpose: flip a condition, drop a branch,
 change an error message, off-by-one. The tests must catch at least 80% of the
 breakages; all six tasks catch 12/12.
 
-## 7. Live AI path and honest status (1 min)
+## 7. Live AI generation (2-3 min)
 
-- The live generator runs on **Groq** (key in `.env`).
-- **Proposing works live.** On the free tier Groq produced six diverse
-  proposals, one per feature area.
-- **Building live tasks is in progress.** The free tier allows 8K tokens per
-  minute and 200K per day, so the pipeline adapts with small staged prompts,
-  rate-limit pacing and resumable builds. The best live attempt so far
-  passes 9 of 12 of its own tests (details in `docs/TECHNICAL.md` §6b).
-- The six showcase tasks were authored with Claude Code and replayed through
-  the same pipeline. This is disclosed in the README and TECHNICAL.md.
+Say it plainly: **the live backend is Google Gemini** (`gemini-3.5-flash`,
+through its OpenAI-compatible endpoint), **not the Anthropic API** named in
+the brief. Groq is used for proposals. The six showcase tasks were authored
+with Claude Code and replayed through the same pipeline (disclosed in the
+README).
 
-Optional live moment (uses about 8K Groq tokens, ~1 minute):
+Show the two live-generated tasks:
 
 ```bash
-.venv/bin/tf --run-id demo-live propose --count 6 --candidates 6
+cat live/README.md            # accepted: ByteSize, nop 0.0 / oracle 1.0, 11/12 mutants (91.7%)
+cat live/rejected/README.md   # rejected: default subcommand, 75% after test regeneration
 ```
+
+The rejected one is the best moment of the demo. Gemini's solution was
+correct (oracle 1.0), but its tests missed real cases: a subcommand followed
+by extra arguments, and a group with no default. The mutation gate caught
+this, asked Gemini for stronger tests twice, and still rejected the task at
+75% (the bar is 80%). No human review was involved.
+
+Optional live moment. A Gemini build plus Harbor checks takes 8-10 minutes,
+so start it before the talk or use the logs in `runs/20261202-live-demo/`:
+
+```bash
+TF_LLM_BACKEND=gemini .venv/bin/tf build group-default-subcommand
+.venv/bin/tf package group-default-subcommand --name gemini-group-default-subcommand
+.venv/bin/tf validate click-gemini-group-default-subcommand
+.venv/bin/tf mutate click-gemini-group-default-subcommand
+TF_LLM_BACKEND=gemini .venv/bin/tf improve-tests click-gemini-group-default-subcommand
+```
+
+The build looks its proposal up in the live run that created it, so running
+`make demo` before this does not interfere.
 
 ## Likely questions
 
 - *Why click?* Popular, well-tested, pure Python, rich behaviour to specify.
 - *Can an agent cheat?* Tests are hidden, run in a fresh container that only
   receives `/app/src`, and click's own suite is restored there.
+- *Which AI generates tasks live?* Google Gemini (`gemini-3.5-flash`), with
+  Groq for proposals. Not the Anthropic API named in the brief: that was the
+  project owner's choice. Claude Code authored the showcase tasks.
+- *Can live AI tasks be trusted?* Each one must pass Harbor nop/oracle and
+  the 80% mutation bar. One live task did not, and it was rejected
+  automatically.
 - *How do you know tasks are new?* A code-based search of later click
   versions and GitHub PRs, recorded in each `task.toml`.
 - *Requirements to evidence:* `docs/CHECKLIST.md`.

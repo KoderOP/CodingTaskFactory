@@ -601,11 +601,15 @@ def choose_builder(rc: RunContext, p: Paths, prop: FeatureProposal) -> type:
 
 # -- stage entry point ---------------------------------------------------------------
 def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
-          extra_feedback: str | None = None, resume: bool = False) -> dict[str, Any]:
+          extra_feedback: str | None = None, resume: bool = False,
+          from_run: str | None = None) -> dict[str, Any]:
     p = rc.p
     state = load_prepare(p)
     p2p = load_pass_to_pass(p)
-    prop, _ = load_proposal(p, task_id)
+    prop, _, proposal_source = load_proposal(
+        p, task_id, run=from_run, backend=getattr(rc.llm, "backend", None),
+        current_run=getattr(rc, "run_dir", None))
+    log.info("build %s: proposal from %s", task_id, proposal_source)
     out_dir = p.builds / task_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -701,6 +705,7 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
         "status": "ok",
         "base_commit": state.base_commit,
         "builder": builder_cls.__name__,
+        "proposal_source": str(proposal_source),
         "llm_backend": getattr(rc.llm, "backend", "unknown"),
         "llm_model": getattr(rc.llm, "model", "unknown"),
         "repair_loops": loops,

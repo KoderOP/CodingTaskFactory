@@ -98,9 +98,11 @@ def package(rc: RunContext, task_id: str, lint: bool = True, name: str | None = 
     variant from overwriting an existing task with the same proposal id."""
     p = rc.p
     state = load_prepare(p)
-    prop, verdict = load_proposal(p, task_id)
     bdir = p.builds / task_id
     build = read_json(bdir / "build.json")
+    # Use exactly the proposals file the build used (see propose.load_proposal).
+    source = Path(build["proposal_source"]) if build.get("proposal_source") else None
+    prop, verdict, _ = load_proposal(p, task_id, source=source)
     if build.get("status") != "ok":
         raise SystemExit(f"task {task_id} has no successful build")
 
@@ -125,6 +127,7 @@ def package(rc: RunContext, task_id: str, lint: bool = True, name: str | None = 
     config = task_toml(task_id, prop, verdict, build, state)
     if name:
         config["task"]["name"] = f"{TASK_ORG}/click-{name}"
+    config["metadata"]["build_id"] = task_id
     config["metadata"]["generated_by"] = {
         "backend": build.get("llm_backend", "unknown"), "model": build.get("llm_model", "unknown"),
         "builder": build.get("builder", "unknown")}

@@ -1,0 +1,25 @@
+[
+  {
+    "time": "2026-12-02T17:26:45+00:00",
+    "stage": "package",
+    "task": "group-default-subcommand",
+    "status": "ok",
+    "path": "/workspaces/CodingTaskFactory/tasks/click-gemini-group-default-subcommand"
+  },
+  {
+    "time": "2026-12-02T17:28:25+00:00",
+    "stage": "validate",
+    "task": "click-gemini-group-default-subcommand",
+    "status": "ok",
+    "nop": 0.0,
+    "oracle": 1.0
+  },
+  {
+    "time": "2026-12-02T17:28:43+00:00",
+    "stage": "mutate",
+    "task": "click-gemini-group-default-subcommand",
+    "status": "failed",
+    "kill_rate": 0.75,
+    "total": 12
+  }
+]

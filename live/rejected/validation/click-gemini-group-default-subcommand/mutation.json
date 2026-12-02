@@ -1,0 +1,145 @@
+{
+  "task": "click-gemini-group-default-subcommand",
+  "mutated_at": "2026-12-02T17:28:43+00:00",
+  "candidates": 40,
+  "mutants": [
+    {
+      "id": "M01",
+      "operator": "change_message",
+      "file": "src/click/core.py",
+      "line": 2139,
+      "description": "alter string \"Default command '\"",
+      "index": 12500,
+      "killed": true,
+      "failing_tests": 1,
+      "source": "f\"Default command '{self.default_command}' not found in group\""
+    },
+    {
+      "id": "M02",
+      "operator": "drop_branch",
+      "file": "src/click/core.py",
+      "line": 2137,
+      "description": "replace if-body with pass",
+      "index": 2890,
+      "killed": true,
+      "failing_tests": 1,
+      "source": "if self.default_command is not None and cmd_name == self.default_command:"
+    },
+    {
+      "id": "M03",
+      "operator": "drop_not",
+      "file": "src/click/core.py",
+      "line": 2020,
+      "description": "remove `not`",
+      "index": 7965,
+      "killed": false,
+      "failing_tests": 0,
+      "source": "if not rest and self.default_command is not None:"
+    },
+    {
+      "id": "M04",
+      "operator": "flip_compare",
+      "file": "src/click/core.py",
+      "line": 2137,
+      "description": "Eq -> NotEq",
+      "index": 8085,
+      "killed": true,
+      "failing_tests": 1,
+      "source": "if self.default_command is not None and cmd_name == self.default_command:"
+    },
+    {
+      "id": "M05",
+      "operator": "negate_if",
+      "file": "src/click/core.py",
+      "line": 2009,
+      "description": "negate if-condition",
+      "index": 1106,
+      "killed": true,
+      "failing_tests": 8,
+      "source": "if ("
+    },
+    {
+      "id": "M06",
+      "operator": "off_by_one",
+      "file": "src/click/core.py",
+      "line": 2036,
+      "description": "1 -> 2",
+      "index": 14137,
+      "killed": false,
+      "failing_tests": 0,
+      "source": "ctx._protected_args, ctx.args = rest[:1], rest[1:]"
+    },
+    {
+      "id": "M07",
+      "operator": "swap_boolop",
+      "file": "src/click/core.py",
+      "line": 1755,
+      "description": "and <-> or",
+      "index": 4943,
+      "killed": true,
+      "failing_tests": 3,
+      "source": "no_args_is_help = not invoke_without_command and default_command is None"
+    },
+    {
+      "id": "M08",
+      "operator": "change_message",
+      "file": "src/click/core.py",
+      "line": 2139,
+      "description": "alter string \"' not found in group '\"",
+      "index": 12502,
+      "killed": true,
+      "failing_tests": 1,
+      "source": "f\"Default command '{self.default_command}' not found in group\""
+    },
+    {
+      "id": "M09",
+      "operator": "drop_branch",
+      "file": "src/click/core.py",
+      "line": 2009,
+      "description": "replace if-body with pass",
+      "index": 1106,
+      "killed": false,
+      "failing_tests": 0,
+      "source": "if ("
+    },
+    {
+      "id": "M10",
+      "operator": "drop_not",
+      "file": "src/click/core.py",
+      "line": 2010,
+      "description": "remove `not`",
+      "index": 5187,
+      "killed": true,
+      "failing_tests": 1,
+      "source": "not args"
+    },
+    {
+      "id": "M11",
+      "operator": "flip_compare",
+      "file": "src/click/core.py",
+      "line": 2037,
+      "description": "IsNot -> Is",
+      "index": 10527,
+      "killed": true,
+      "failing_tests": 4,
+      "source": "elif self.default_command is not None:"
+    },
+    {
+      "id": "M12",
+      "operator": "negate_if",
+      "file": "src/click/core.py",
+      "line": 2137,
+      "description": "negate if-condition",
+      "index": 2890,
+      "killed": true,
+      "failing_tests": 2,
+      "source": "if self.default_command is not None and cmd_name == self.default_command:"
+    }
+  ],
+  "killed": 9,
+  "total": 12,
+  "kill_rate": 0.75,
+  "threshold": 0.8,
+  "enough_mutants": true,
+  "passed": false
+}

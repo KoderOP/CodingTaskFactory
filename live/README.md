@@ -7,7 +7,7 @@ show that the live path works:
 
 | | |
 |---|---|
-| task | [`tasks/click-gemini-byte-size-type`](tasks/click-gemini-byte-size-type) |
+| task | [`tasks/click-gemini-byte-size-type`](tasks/click-gemini-byte-size-type) (accepted) |
 | generated | 2026-12-02 by `gemini-3.5-flash` (Google Gemini, OpenAI-compatible endpoint) |
 | proposal | from the live Groq propose run (`runs/20261201-groq-live-attempt/proposals.json`) |
 | build | `FullBuilder` (single full-context call), passed after 1 repair loop |
@@ -32,3 +32,7 @@ Regenerate it (needs `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env`):
 TF_LLM_BACKEND=gemini .venv/bin/tf build byte-size-type
 .venv/bin/tf package byte-size-type --name gemini-byte-size-type
 ```
+
+A second live-generated task, *group default subcommand*, was **rejected** by
+the mutation gate (75% after automatic test regeneration). See
+[`rejected/README.md`](rejected/README.md).

@@ -1,0 +1,11 @@
+[
+  "tests/test_feature_group_default_subcommand.py::test_default_subcommand_attribute_access",
+  "tests/test_feature_group_default_subcommand.py::test_default_subcommand_context_attributes",
+  "tests/test_feature_group_default_subcommand.py::test_default_subcommand_invoked_without_args",
+  "tests/test_feature_group_default_subcommand.py::test_default_subcommand_with_arguments",
+  "tests/test_feature_group_default_subcommand.py::test_default_subcommand_with_group_options_and_no_subcommand_arg",
+  "tests/test_feature_group_default_subcommand.py::test_default_subcommand_with_multiple_args_and_options",
+  "tests/test_feature_group_default_subcommand.py::test_explicit_subcommand_overrides_default",
+  "tests/test_feature_group_default_subcommand.py::test_missing_default_subcommand_raises_exception",
+  "tests/test_feature_group_default_subcommand.py::test_no_default_command_preserves_existing_behaviour"
+]

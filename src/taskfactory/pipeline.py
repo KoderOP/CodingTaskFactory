@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 import traceback
+from pathlib import Path
 from typing import Any
 
 from .build import build
@@ -76,6 +77,45 @@ def process_task(rc: RunContext, task_id: str, skip_validate: bool = False) -> d
         log.error("task %s failed: %s", task_id, e)
     rec["wall_time_sec"] = round(time.monotonic() - started, 1)
     return rec
+
+
+def improve_tests(rc: RunContext, task_dir: Path, attempts: int = MAX_TEST_REGEN,
+                  build_id: str | None = None, skip_validate: bool = False) -> dict[str, Any]:
+    """``tf improve-tests``: if the task's mutation score is below the bar, ask the
+    LLM for stronger tests (given the surviving mutants), re-verify them,
+    repackage, re-run Harbor and mutation testing. Same loop as ``tf run``."""
+    import tomllib
+
+    meta = tomllib.loads((task_dir / "task.toml").read_text()).get("metadata", {})
+    build_id = build_id or meta.get("build_id") or task_dir.name.removeprefix("click-")
+    if not (rc.p.builds / build_id / "build_output.json").exists():
+        raise SystemExit(f"no build artefacts for {build_id!r}; pass --build-id")
+    name = task_dir.name.removeprefix("click-")
+    name = None if name == build_id else name
+    mpath = rc.p.validation / task_dir.name / "mutation.json"
+    mutation = read_json(mpath) if mpath.exists() else run_mutation(rc, task_dir)
+    validation = None
+    history = []
+    for attempt in range(1, attempts + 1):
+        if mutation["passed"]:
+            break
+        before = mutation["kill_rate"]
+        if not regenerate_tests(rc, build_id, mutation, attempt):
+            history.append({"attempt": attempt, "result": "new tests failed verification"})
+            continue
+        task_dir = package(rc, build_id, name=name)
+        if not skip_validate:
+            validation = validate_task(rc, task_dir)
+        mutation = run_mutation(rc, task_dir)
+        history.append({"attempt": attempt, "kill_rate_before": before,
+                        "kill_rate_after": mutation["kill_rate"],
+                        "nop": validation and validation["nop_reward"],
+                        "oracle": validation and validation["oracle_reward"]})
+    passed = mutation["passed"] and (validation is None or validation["passed"])
+    rc.event("improve-tests", task_dir.name, "ok" if passed else "rejected",
+             kill_rate=mutation["kill_rate"], attempts=history)
+    return {"task": task_dir.name, "build_id": build_id, "kill_rate": mutation["kill_rate"],
+            "passed": passed, "attempts": history}
 
 
 def write_report(rc: RunContext, report: dict[str, Any]) -> None:

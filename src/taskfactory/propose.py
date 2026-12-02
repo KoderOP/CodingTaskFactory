@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any
 
 from .context import RunContext
@@ -21,7 +22,7 @@ from .novelty import check_novelty
 from .schemas import FeatureProposal, ProposalBatch
 from .similarity import THRESHOLD, fingerprint, similarity
 from .state import load_prepare
-from .util import log, read_json, write_json
+from .util import log, now_iso, read_json, write_json
 
 TARGET_AREAS = ["param-types", "option-constraints", "help-formatting", "command-groups",
                 "value-sources", "shell-completion"]
@@ -198,6 +199,10 @@ def propose(rc: RunContext, count: int = 5, candidates: int | None = None,
     chosen = select(proposals, count, verdicts)
     fps = {pr.id: prop_fingerprint(pr) for pr in proposals}
     result = {
+        "run_id": rc.run_dir.name,
+        "backend": rc.llm.backend,
+        "model": rc.llm.model,
+        "created_at": now_iso(),
         "count_requested": count,
         "candidates": [pr.model_dump() for pr in proposals],
         "verdicts": verdicts,
@@ -210,9 +215,62 @@ def propose(rc: RunContext, count: int = 5, candidates: int | None = None,
     return result
 
 
-def load_proposal(p, task_id: str) -> tuple[FeatureProposal, dict[str, Any]]:
-    data = read_json(p.state / "proposals.json")
-    for c in data["candidates"]:
-        if c["id"] == task_id:
-            return FeatureProposal.model_validate(c), data["verdicts"][task_id]
-    raise SystemExit(f"unknown proposal id {task_id!r}")
+def _kind(backend: str | None) -> str | None:
+    """Proposals from any live backend (groq, gemini) may be built by any live
+    backend; replay proposals only by replay."""
+    if not backend:
+        return None
+    return "replay" if backend == "replay" else "live"
+
+
+def proposals_meta(run_dir: Path) -> tuple[str | None, str]:
+    """(backend, created_at) of a run's proposals; older runs are inferred from
+    their LLM audit logs."""
+    data = read_json(run_dir / "proposals.json")
+    backend, created = data.get("backend"), data.get("created_at", "")
+    if backend is None or not created:
+        for log_file in sorted((run_dir / "llm").glob("*_propose_*.json")):
+            record = read_json(log_file)
+            backend = backend or record.get("backend")
+            created = created or record.get("time", "")
+            break
+    return backend, created
+
+
+def proposal_sources(p, run: str | None = None, backend: str | None = None,
+                     current_run: Path | None = None) -> list[Path]:
+    """Where to look for a proposal, most specific first."""
+    if run:
+        path = p.runs / run / "proposals.json"
+        if not path.exists():
+            raise SystemExit(f"run {run!r} has no proposals.json")
+        return [path]
+    sources: list[Path] = []
+    if current_run is not None and (current_run / "proposals.json").exists():
+        sources.append(current_run / "proposals.json")
+    runs = []
+    if p.runs.is_dir():
+        for d in p.runs.iterdir():
+            if (d / "proposals.json").exists() and d != current_run:
+                run_backend, created = proposals_meta(d)
+                if _kind(backend) is None or _kind(run_backend) == _kind(backend):
+                    runs.append((created, d.name, d / "proposals.json"))
+    sources += [path for _, _, path in sorted(runs, reverse=True)]
+    sources.append(p.state / "proposals.json")  # legacy fallback
+    return sources
+
+
+def load_proposal(p, task_id: str, run: str | None = None, backend: str | None = None,
+                  current_run: Path | None = None, source: Path | None = None,
+                  ) -> tuple[FeatureProposal, dict[str, Any], Path]:
+    """Find ``task_id`` in the proposals of the run that created it (see
+    ``proposal_sources``), so e.g. a replay demo cannot shadow live proposals."""
+    for path in [source] if source else proposal_sources(p, run, backend, current_run):
+        if not path or not path.exists():
+            continue
+        data = read_json(path)
+        for c in data["candidates"]:
+            if c["id"] == task_id:
+                return FeatureProposal.model_validate(c), data["verdicts"][task_id], path
+    where = f"run {run!r}" if run else f"any {_kind(backend) or ''} run".replace("  ", " ")
+    raise SystemExit(f"unknown proposal id {task_id!r} (searched {where})")

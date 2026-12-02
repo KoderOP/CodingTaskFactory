@@ -39,6 +39,8 @@ def _main(argv: list[str] | None = None) -> int:
     s.add_argument("id")
     s.add_argument("--resume", action="store_true",
                    help="continue repairing the last failed attempt (fresh loop budget)")
+    s.add_argument("--from-run", help="take the proposal from runs/<id>/proposals.json "
+                   "(default: current run, then newest run of the same kind)")
     s = sub.add_parser("package", help="emit the Harbor task folder")
     s.add_argument("id")
     s.add_argument("--no-lint", action="store_true")
@@ -49,6 +51,12 @@ def _main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("mutate", help="mutation testing of the feature tests")
     s.add_argument("id", nargs="?")
     s.add_argument("--all", action="store_true")
+    s = sub.add_parser("improve-tests",
+                       help="regenerate tests of a task whose mutation score is below the bar")
+    s.add_argument("id", help="task folder in tasks/ (e.g. click-byte-size-type)")
+    s.add_argument("--attempts", type=int, default=2)
+    s.add_argument("--build-id", help="build id if it differs from the folder name")
+    s.add_argument("--skip-validate", action="store_true")
     s = sub.add_parser("run", help="end to end")
     s.add_argument("--count", type=int, default=5)
     s.add_argument("--candidates", type=int)
@@ -82,7 +90,7 @@ def _main(argv: list[str] | None = None) -> int:
                "verdicts": {k: v["status"] for k, v in r["verdicts"].items()}}
     elif a.cmd == "build":
         from .build import build
-        out = build(rc, a.id, resume=a.resume)
+        out = build(rc, a.id, resume=a.resume, from_run=a.from_run)
         out.pop("history", None)
     elif a.cmd == "package":
         from .package import package
@@ -99,6 +107,14 @@ def _main(argv: list[str] | None = None) -> int:
                                                        "kill_rate", "total")} for r in results}
         print(json.dumps(out, indent=2))
         return 0 if all(r[key] for r in results) else 1
+    elif a.cmd == "improve-tests":
+        from .pipeline import improve_tests
+        from .validate import task_dirs
+
+        r = improve_tests(rc, task_dirs(rc, a.id, False)[0], a.attempts, a.build_id,
+                          a.skip_validate)
+        print(json.dumps(r, indent=2, default=str))
+        return 0 if r["passed"] else 1
     elif a.cmd == "run":
         from .pipeline import run_all
         r = run_all(rc, a.count, a.candidates, reuse=not a.fresh,

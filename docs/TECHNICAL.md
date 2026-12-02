@@ -377,6 +377,53 @@ generated entirely by a live LLM. Because it is the same feature as the
 showcase task `click-byte-size-type`, it is kept in `live/` as evidence
 rather than in `tasks/` (see `live/README.md`).
 
+**Second live task: rejected by the mutation gate.** `group-default-subcommand`
+was the feature the Groq free tier failed on. Logs are in
+`runs/20261202-live-demo/`; the per-minute limit was set to 250K, so
+`FullBuilder` was used.
+
+- **Build:** passed after 1 repair loop. Harbor gave nop 0.0 and oracle 1.0.
+- **Mutation testing:** 8/12 (66.7%).
+- **Automatic test regeneration** (`tf improve-tests`, the same loop as
+  `tf run`):
+  - attempt 1: Gemini's new tests failed verification and were discarded;
+  - attempt 2: 9/12 (**75%**), still below 80%, so the task was
+    **rejected**.
+
+The survivors are real test gaps, not equivalent mutants:
+
+- **M06** `rest[:1]` → `rest[:2]`: no test runs an explicit subcommand
+  followed by extra arguments.
+- **M03/M09**: nothing checks that the default applies only when no
+  subcommand is given, or that a group without a default is unchanged.
+
+The task is kept in `live/rejected/` as evidence of the gate working.
+
+**Summary of live generation.** The live backend is **Google Gemini**
+(through its OpenAI-compatible endpoint), not the Anthropic API named in the
+brief. Groq is used for proposals. Gemini produced **1 accepted** task
+(ByteSize, 91.7%) and **1 rejected** task (default subcommand, 75%). In both
+cases the implementation was correct and the weak point was test strength,
+which is exactly what the mutation gate measures.
+
+**Two more fixes from this session:**
+
+- **Proposal lookup.** A replay demo rewrote `.cache/state/proposals.json`,
+  after which live builds could not find their Groq proposals. `propose` now
+  records `run_id`/`backend`/`created_at`. `build` looks a proposal up in,
+  in order:
+  1. `--from-run`;
+  2. the current run;
+  3. the newest run of the same kind (live: groq/gemini, or replay);
+  4. then the cache.
+
+  Older runs' backends are inferred from their LLM logs. `build.json`
+  records the file used, and `package` reuses it
+  (`tests/test_proposal_lookup.py`).
+- **`tf improve-tests <task>`** replaces an ad-hoc script that had not
+  loaded `.env`. It runs the pipeline's own test-regeneration loop and
+  re-runs Harbor and mutation testing.
+
 ## 7. Failure cases and manual fixes (honest list)
 
 During authoring, the following problems were caught by the pipeline's
