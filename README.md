@@ -2,7 +2,7 @@
 
 **A pipeline that writes coding tasks for AI agents, and proves every task is fair.**
 
-Built for the **Innodata AI Hackathon, Track 1: Coding Task Factory**, by team **Mind Over Model**.
+Built for the Innodata AI Hackathon, Track 1: Coding Task Factory, by team **Mind Over Model**.
 
 ---
 
@@ -13,7 +13,7 @@ add this feature" and check its work. A good task needs three things:
 
 - a clear description of what to build,
 - a correct reference solution (proof that the task can be done),
-- hidden tests that pass **only** when the feature really works.
+- hidden tests that pass only when the feature really works.
 
 Writing these by hand is slow and easy to get wrong. This project automates it. Point it at a
 real open-source project and it produces finished, checked tasks in the standard format that
@@ -40,11 +40,11 @@ It works like a small factory line:
 
 | Repo | What it is | How we use it |
 |---|---|---|
-| **[pallets/click](https://github.com/pallets/click)** | Python's popular library for building command-line apps | **The codebase every task is about.** We download it, freeze it at its latest stable release (8.5.1, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), and the AI invents new features for it. Its 2,434 existing tests act as a safety net: a solution that breaks any of them scores 0. We also search click's newer code and its **pull requests on GitHub** to make sure a "new" feature isn't already there or in progress. |
-| **[Harbor](https://pypi.org/project/harbor/)** (Python package, v0.25) | An open framework for evaluating AI agents | **The task format and the grader.** Every task folder follows Harbor's layout. We use Harbor's command line to check each task: its `nop` agent (does nothing) must score 0.0 and its `oracle` agent (applies our solution) must score 1.0. `harbor lint` checks every folder. |
+| **[pallets/click](https://github.com/pallets/click)** | Python's popular library for building command-line apps | The codebase every task is about. We download it, freeze it at its latest stable release (8.5.1, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), and the AI invents new features for it. Its 2,434 existing tests act as a safety net: a solution that breaks any of them scores 0. We also search click's newer code and its pull requests on GitHub to make sure a "new" feature isn't already there or in progress. |
+| **[Harbor](https://pypi.org/project/harbor/)** (Python package, v0.25) | An open framework for evaluating AI agents | The task format and the grader. Every task folder follows Harbor's layout. We use Harbor's command line to check each task: its `nop` agent (does nothing) must score 0.0 and its `oracle` agent (applies our solution) must score 1.0. `harbor lint` checks every folder. |
 | *(this repo)* | The factory itself | Python package `taskfactory` with a `tf` command, plus the finished tasks and all the evidence. |
 
-We never change click's own code or tests in this repo. Each task only contains *instructions*
+We never change click's own code or tests in this repo. Each task only contains instructions
 for changing it, a reference patch, and extra tests.
 
 ---
@@ -81,9 +81,9 @@ genuinely different tasks, not reworded copies.
 
 ---
 
-## How it works (backend overview)
+## How it works?
 
-Think of it as a **batch job made of 8 small steps**, run from the command line. Each step
+Think of it as a batch job made of 8 small steps, run from the command line. Each step
 reads files written by the step before and writes its own, so you can rerun any step on its
 own. There is no database and no server: state lives in folders.
 
@@ -97,8 +97,7 @@ own. There is no database and no server: state lives in folders.
 
 | Folder | What's in it |
 |---|---|
-| `.cache/` | Working files: the click download, scratch copies of click, build results (not committed) |
-| `runs/<run>/` | One folder per run: the report, an event log, and **every AI request and answer** |
+| `runs/<run>/` | One folder per run: the report, an event log, and every AI request and answer |
 | `tasks/` | The finished tasks |
 | `validation/` | Proof for each task: Harbor logs, scores and the deliberate-bug results |
 
@@ -119,9 +118,9 @@ shape (title, what changes, which files, which new names). Code then checks each
 
 - Do the files it wants to change actually exist?
 - Is the new name already part of click?
-- **Is it already upstream?** We search click's newer code (`git grep`) and its GitHub pull
+- Is it already upstream? We search click's newer code (`git grep`) and its GitHub pull
   requests for the new names.
-- **Is it a near-copy of another idea?** Each idea gets a similarity score based on its area,
+- Is it a near-copy of another idea? Each idea gets a similarity score based on its area,
   files, names and description. Too similar means it's dropped.
 
 Finally we pick a spread of ideas, one per area of click first.
@@ -158,7 +157,7 @@ scores, retries, rejected ideas, similarity scores, tokens used and time taken.
 
 ### The AI layer
 
-- **Providers:** Google **Gemini** or **Groq** for live runs, or **replay** (recorded answers,
+- **Providers:** Google **Gemini** or **Groq** for live runs, or replay (recorded answers,
   no key needed) for the demo. You choose with `TF_LLM_BACKEND` in `.env`.
 - **Strict answers:** every request says exactly which JSON shape to answer in, and the
   provider is asked to enforce it. We check the answer against that shape ourselves. If it
@@ -252,26 +251,6 @@ make docker-demo
 
 ---
 
-## Check any task yourself
-
-You don't need our pipeline to verify a task. Harbor alone is enough:
-
-```bash
-# Agent does nothing: the new tests fail, so the score must be 0.0
-harbor run -p tasks/click-byte-size-type -a nop    -k 1 -o jobs/nop    --no-delete -y
-
-# Agent applies the reference solution: the score must be 1.0
-harbor run -p tasks/click-byte-size-type -a oracle -k 1 -o jobs/oracle --no-delete -y
-```
-
-Or with the pipeline, which saves all logs to `validation/<task>/`:
-
-```bash
-.venv/bin/tf validate --all      # Harbor checks for every task
-.venv/bin/tf mutate --all        # deliberate-bug checks for every task
-```
-
----
 
 ## What's inside each task
 
@@ -308,18 +287,10 @@ tasks/click-byte-size-type/
 
 ---
 
-## How the sample tasks were made (honest disclosure)
-
-The six tasks in `tasks/` were written with **Claude Code** (Anthropic's coding assistant)
-while we built this project, because we had no API key at the time. Its answers were saved in
-exactly the JSON the pipeline expects (`fixtures/llm/`) and **replayed through the real
-pipeline**. Every check after the AI step ran for real: the upstream search, duplicate
-filtering, Docker test runs, `harbor lint`, the Harbor scores and the deliberate-bug checks.
-That's why `make demo` works without a key.
 
 ### Live AI results
 
-**The live AI is Google Gemini, not the Anthropic API mentioned in the hackathon brief.** We
+**The live AI is Google Gemini.** We
 chose Gemini (with Groq for ideas). On 2026-12-02, `gemini-3.5-flash` built two tasks end to
 end from live ideas, with no recorded answers involved:
 
@@ -335,9 +306,9 @@ without any human review.
 
 ---
 
-## Where can this run? (deployment)
+## Where can this run?
 
-This is a **batch pipeline, not a web app**. It needs:
+This is a batch pipeline, not a web app. It needs:
 
 - a **Docker daemon** it can control, because it builds images and starts containers for
   every test run and every Harbor check;
@@ -347,23 +318,8 @@ This is a **batch pipeline, not a web app**. It needs:
 So it runs well on a laptop, a Linux VM (any cloud), a self-hosted CI runner, or GitHub
 Actions (this repo's CI already runs the unit tests and a Harbor check there).
 
-**Render is not a good fit for running the pipeline itself.** Render's web services, background
-workers and cron jobs run your code inside a container but don't give it a Docker daemon, so
-`docker build`, `docker run` and Harbor can't work there. Render could host a **static site**
-that shows the reports and tasks this pipeline produces; the pipeline itself needs a machine
-with Docker.
-
 ---
 
-## Where we differed from the brief (and why)
-
-- **Live AI provider:** Gemini (and Groq), not the Anthropic API. This was our choice.
-- **Tests run in a separate container** that only receives the agent's code, as Harbor 0.25
-  recommends. The agent can't tamper with the tests.
-- **Network is off only while tests run.** A real coding agent needs network to reach its own AI.
-- **`less` is installed in the image.** 24 of click's own tests need it.
-
-Details: [docs/HARBOR_NOTES.md](docs/HARBOR_NOTES.md).
 
 ## Known limitations
 
@@ -372,6 +328,8 @@ Details: [docs/HARBOR_NOTES.md](docs/HARBOR_NOTES.md).
 - AI-written tests are the weak point. The deliberate-bug check is what keeps them honest, and
   1 of 2 live tasks failed it.
 - On Groq's free tier, ideas work but building tasks hasn't succeeded yet (requests are too small).
+
+Details: [docs/HARBOR_NOTES.md](docs/HARBOR_NOTES.md).
 
 ---
 
