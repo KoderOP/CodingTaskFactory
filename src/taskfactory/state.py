@@ -1,4 +1,4 @@
-"""Cached results of ``tf prepare`` (base commit, image, test inventory)."""
+"""What ``tf prepare`` found: the click commit, the Docker image and the list of tests."""
 
 from __future__ import annotations
 

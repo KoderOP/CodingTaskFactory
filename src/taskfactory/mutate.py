@@ -1,21 +1,23 @@
-"""Stage 7 - ``tf mutate <id>``: mutation testing of the feature tests.
+"""Step 7 - ``tf mutate <id>``: check that a task's tests are actually strong.
 
-Deliberate breakages are generated mechanically from the reference patch:
-only AST nodes on lines *added* by the patch are mutated. Operators:
+We break the reference solution on purpose, in small realistic ways, and
+check that the tests notice. A "mutant" is one such broken copy. Only lines
+the solution added are touched. The kinds of breakage:
 
-- ``flip_compare``  ``==``/``!=``, ``<``/``>=``, ``<=``/``>``, ``in``/``not in``, ``is``/``is not``
-- ``swap_boolop``   ``and`` <-> ``or``
-- ``negate_if``     ``if c:`` -> ``if not c:``
-- ``drop_branch``   body of an ``if`` replaced by ``pass``
-- ``drop_not``      ``not x`` -> ``x``
-- ``change_message`` a user-facing string literal is altered
-- ``off_by_one``    an integer literal ``n`` -> ``n + 1``
-- ``return_none``   ``return value`` -> ``return None``
+- flip a comparison (``==`` <-> ``!=``, ``<`` <-> ``>=`` ...)
+- swap ``and`` / ``or``
+- negate an ``if`` condition, or skip its body
+- remove a ``not``
+- change an error message
+- change a number by one (``n`` -> ``n + 1``)
+- return ``None`` instead of the real value
 
-Each mutant is applied to a patched worktree and the feature tests are run in
-the base image; a mutant is *killed* if any fail_to_pass test stops passing.
-The mutation baseline (the patched file round-tripped through ``ast.unparse``)
-must itself pass, so that formatting changes are never counted as kills.
+A mutant is "killed" when at least one of the task's tests fails on it. If
+fewer than 80% are killed, the tests are too weak and the task is rejected
+(or the AI is asked for better tests).
+
+Before we start, we check that the unbroken solution still passes after our
+code rewriting, so a formatting difference is never mistaken for a catch.
 """
 
 from __future__ import annotations
@@ -52,14 +54,14 @@ class Mutant:
     file: str
     line: int
     description: str
-    index: int  # position of the target node in ast.walk order
+    index: int  # which spot in the code this mutant changes
     killed: bool | None = None
     failing_tests: int = 0
-    source: str = ""  # the original line that was mutated
+    source: str = ""  # the original line of code, before it was broken
 
 
 def added_lines(patch: str) -> dict[str, set[int]]:
-    """Map post-image file -> set of line numbers added by a unified diff."""
+    """For each file in the patch, the line numbers the patch added."""
     out: dict[str, set[int]] = {}
     current = None
     lineno = 0
@@ -160,7 +162,7 @@ def apply_mutant(tree: ast.Module, m: Mutant) -> ast.Module:
 
 
 def pick(cands: list[Mutant], seed: str, limit: int) -> list[Mutant]:
-    """Deterministic, operator-diverse sample: round-robin over operators."""
+    """Pick mutants of as many different kinds as possible, the same way every run."""
     rng = random.Random(seed)
     by_op: dict[str, list[Mutant]] = {}
     for c in cands:
@@ -194,7 +196,7 @@ def run_mutation(rc: RunContext, task_dir: Path) -> dict[str, Any]:
         trees = {f: ast.parse((wt / f).read_text()) for f in lines}
         originals = {f: (wt / f).read_text() for f in lines}
 
-        # Baseline: unparsed (formatting-normalised) sources must still pass.
+        # Sanity check: the unbroken solution must still pass after reformatting.
         for f, tree in trees.items():
             (wt / f).write_text(ast.unparse(tree) + "\n")
         base = run_pytest(state.image, wt, [test_rel])
@@ -243,7 +245,8 @@ def run_mutation(rc: RunContext, task_dir: Path) -> dict[str, Any]:
 
 
 def regenerate_tests(rc: RunContext, task_id: str, mutation: dict[str, Any], attempt: int) -> bool:
-    """Ask the LLM for stronger tests given the surviving mutants; re-verify them."""
+    """Ask the AI for stronger tests, showing it the breakages the old tests missed.
+    The new tests go through the same checks as in the build step."""
     from .schemas import BuildOutput
 
     p = rc.p
@@ -268,7 +271,7 @@ def regenerate_tests(rc: RunContext, task_id: str, mutation: dict[str, Any], att
 
     if budget is not None and (estimate_tokens(head + current + tail)
                                + rc.llm.overhead_tokens(TestRegen)) > budget:
-        current = ""  # small context: regenerate from the specification alone
+        current = ""  # no room for the old tests: write new ones from the description
     prompt = head + current + tail
     regen = rc.llm.structured("tests", f"{task_id}-regen-{attempt}", prompt, TestRegen)
     patched = make_worktree(p, state.base_commit, f"{task_id}-regen")

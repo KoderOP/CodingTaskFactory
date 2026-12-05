@@ -1,4 +1,4 @@
-"""Stage 8 - ``tf run --count N``: everything end to end, plus the run report."""
+"""Step 8 - ``tf run --count N``: run every step in order and write the final report."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def process_task(rc: RunContext, task_id: str, skip_validate: bool = False) -> d
         )
         ok = rec["mutation_passed"] and (skip_validate or rec["validation_passed"])
         rec["status"] = "accepted" if ok else "rejected"
-    except Exception as e:  # recorded in the report, the run continues
+    except Exception as e:  # one broken task shouldn't stop the run; it goes in the report
         rec["failures"].append(f"{type(e).__name__}: {e}")
         rec["traceback"] = traceback.format_exc()[-4000:]
         log.error("task %s failed: %s", task_id, e)
@@ -81,9 +81,9 @@ def process_task(rc: RunContext, task_id: str, skip_validate: bool = False) -> d
 
 def improve_tests(rc: RunContext, task_dir: Path, attempts: int = MAX_TEST_REGEN,
                   build_id: str | None = None, skip_validate: bool = False) -> dict[str, Any]:
-    """``tf improve-tests``: if the task's mutation score is below the bar, ask the
-    LLM for stronger tests (given the surviving mutants), re-verify them,
-    repackage, re-run Harbor and mutation testing. Same loop as ``tf run``."""
+    """``tf improve-tests``: if a task's tests are too weak (under 80% of the
+    deliberate breakages caught), ask the AI for better ones, check them, then
+    re-run Harbor and the breakage check. Same loop that ``tf run`` uses."""
     import tomllib
 
     meta = tomllib.loads((task_dir / "task.toml").read_text()).get("metadata", {})
@@ -173,7 +173,7 @@ def run_all(rc: RunContext, count: int, candidates: int | None = None, reuse: bo
     props = propose(rc, count=count, candidates=candidates, offline=offline)
     tasks = [process_task(rc, tid, skip_validate=skip_validate) for tid in props["selected"]]
 
-    # Fill up from spare proposals if some selected task was rejected.
+    # If some tasks were rejected, try the spare ideas until we have enough.
     spares = [c["id"] for c in props["candidates"] if props["verdicts"][c["id"]]["status"] == "spare"]
     while sum(t["status"] == "accepted" for t in tasks) < count and spares:
         tasks.append(process_task(rc, spares.pop(0), skip_validate=skip_validate))

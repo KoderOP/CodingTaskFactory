@@ -1,8 +1,10 @@
-"""Stage 1 - ``tf prepare``.
+"""Step 1 - ``tf prepare``: get click ready.
 
-Clone click, check out the latest stable release tag, build the pinned base
-Docker image, collect the full existing test list and confirm it is green.
-Results are cached in ``.cache/state``.
+Downloads click from GitHub, switches to its newest stable release (8.5.1),
+builds a Docker image with exactly the right Python and test tools, then
+runs click's whole test suite inside it. If anything fails here we stop:
+tasks are only built on top of a clean, all-green starting point.
+Results are saved in .cache/state/.
 """
 
 from __future__ import annotations
@@ -36,12 +38,12 @@ def ensure_clone(p: Paths) -> None:
 
 
 def check_pins(repo: Path) -> None:
-    """Fail loudly if click's uv.lock no longer matches the pinned versions."""
+    """Stop if click's lock file no longer matches the tool versions we pin."""
     lock = tomllib.loads((repo / "uv.lock").read_text())
     versions = {pkg["name"].replace("-", "_"): pkg.get("version") for pkg in lock["package"]}
     for name, version in TEST_PINS.items():
         if name == "flit_core":
-            continue  # build backend, not in uv.lock
+            continue  # a build tool, not listed in uv.lock
         got = versions.get(name)
         if got != version:
             raise RuntimeError(f"uv.lock pins {name}=={got}, taskfactory expects {version}")
@@ -73,7 +75,7 @@ def prepare(p: Paths, tag: str | None = None) -> PrepareState:
 
     image = build_image(p, tag, base_commit)
 
-    # Collect-only inside the image: the authoritative list of existing tests.
+    # List every existing test (without running them yet).
     collect = run(
         ["docker", "run", "--rm", "--network", "none", image,
          "python", "-m", "pytest", "-p", "no:cacheprovider", "--collect-only", "-q", "tests"],
@@ -82,7 +84,7 @@ def prepare(p: Paths, tag: str | None = None) -> PrepareState:
     collected = [ln for ln in collect.stdout.splitlines() if "::" in ln]
     write_json(p.state / "collected.json", collected)
 
-    # Full run against the pristine checkout baked into the image.
+    # Now run them all on the untouched click code.
     result = run_pytest(image, p.click)
     failed = sorted(k for k, v in result.outcomes.items() if v == "failed")
     passed = sorted(result.passed())

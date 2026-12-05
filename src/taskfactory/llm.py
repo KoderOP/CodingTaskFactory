@@ -1,28 +1,24 @@
-"""LLM access with schema-validated JSON output, retries and audit logging.
+"""Talking to the AI model.
 
-Backends (``TF_LLM_BACKEND``)
-------------------------------
-``groq`` (default)
-    Groq chat completions via the official ``groq`` SDK. Key ``GROQ_API_KEY``,
-    model ``GROQ_MODEL`` (or ``TF_MODEL``), per-minute limit ``GROQ_TPM_LIMIT``
-    (or ``TF_TPM_LIMIT``, default 8000). On a daily-quota 429 the next model of
-    ``TF_MODEL_FALLBACKS`` is used and the switch is logged.
-``gemini``
-    Google Gemini through its OpenAI-compatible endpoint (``openai`` SDK,
-    ``base_url`` = ``GEMINI_BASE_URL``). Key ``GEMINI_API_KEY``, model
-    ``GEMINI_MODEL``, per-minute limit ``GEMINI_TPM_LIMIT`` (from AI Studio;
-    ``0`` = unlimited), optional ``GEMINI_MODEL_FALLBACKS``.
-``replay``
-    Recorded responses from ``fixtures/llm/<stage>/<key>.json`` (no network).
+Everything the pipeline asks an AI goes through the ``LLM`` class here. Pick
+the provider with ``TF_LLM_BACKEND`` in .env:
 
-Live backends request strict structured output (``json_schema`` with
-``strict: true``) and fall back to JSON mode if a model rejects it; the JSON
-schema is also in the system prompt, and every reply is validated with
-pydantic (schema failures are retried with the error fed back). Keys are read
-from the environment or the gitignored ``.env``; they are never hard-coded.
+- ``groq``: Groq's API. Settings: GROQ_API_KEY, TF_MODEL, TF_TPM_LIMIT
+  (tokens per minute, 8000 on the free tier). If a model runs out of its daily
+  quota, we move to the next one in TF_MODEL_FALLBACKS and log it.
+- ``gemini``: Google Gemini through its OpenAI-compatible API. Settings:
+  GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TPM_LIMIT (from AI Studio; 0 = no limit).
+- ``replay``: no AI at all. Answers are read from fixtures/llm/, which is how
+  ``make demo`` runs without a key.
 
-Every exchange (prompt, raw response, validation errors, token usage, model)
-is written to ``runs/<ts>/llm/NNN_<stage>_<key>.json``.
+Every answer must be JSON in a fixed shape (see schemas.py). We ask the
+provider to enforce that shape; if it can't, we fall back to plain JSON
+mode. Either way we validate the answer ourselves and, if it's wrong, ask
+again with the error message.
+
+Keys only come from .env or the environment, never from the code. Every
+request and answer is saved to runs/<run>/llm/ so you can see exactly what
+the AI was asked and what it said.
 """
 
 from __future__ import annotations
@@ -39,12 +35,11 @@ from .util import log, now_iso, write_json
 
 T = TypeVar("T", bound=BaseModel)
 
-PLACEHOLDER_KEY = "your-groq-api-key-here"
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
 
-# Per-backend settings. ``legacy`` env names (TF_*) are honoured for groq only,
-# so a Groq model or limit in .env is never sent to Gemini by accident.
+# Settings for each provider. The older TF_* names only apply to Groq, so a
+# Groq model name or limit can never be sent to Gemini by mistake.
 BACKENDS: dict[str, dict[str, Any]] = {
     "groq": {
         "label": "Groq", "key_env": "GROQ_API_KEY", "placeholder": "your-groq-api-key-here",
@@ -56,7 +51,7 @@ BACKENDS: dict[str, dict[str, Any]] = {
         "label": "Gemini", "key_env": "GEMINI_API_KEY", "placeholder": "your-gemini-api-key-here",
         "model_env": "GEMINI_MODEL", "tpm_env": "GEMINI_TPM_LIMIT", "default_tpm": None,
         "fallbacks_env": "GEMINI_MODEL_FALLBACKS", "legacy": False,
-        # Thinking tokens count against the output budget; Gemini allows 64K.
+        # Gemini's "thinking" uses up part of the answer limit, so give it room.
         "max_tokens": 65536,
         "example_model": "a model id from `tf models`",
     },
@@ -79,12 +74,13 @@ class LLMError(RuntimeError):
 
 
 def strict_schema(model: type[BaseModel]) -> dict[str, Any]:
-    """JSON schema for structured outputs: no titles/defaults, closed objects."""
+    """The JSON shape we send to the provider, cleaned up the way strict
+    structured-output modes expect (every field required, no extra fields)."""
     schema = model.model_json_schema()
 
     def clean(node: Any, is_properties: bool = False) -> Any:
         if isinstance(node, dict):
-            if is_properties:  # keys are field names (a field may be called "title")
+            if is_properties:  # these keys are field names; a field may be called "title"
                 return {k: clean(v) for k, v in node.items()}
             node = {
                 k: clean(v, is_properties=(k in ("properties", "$defs")))
@@ -103,10 +99,10 @@ def strict_schema(model: type[BaseModel]) -> dict[str, Any]:
 
 
 def extract_json(text: str) -> Any:
-    """Parse JSON from a model reply, tolerating code fences or prose around it.
+    """Get the JSON out of an AI answer, even if it's wrapped in ``` fences or text.
 
-    A direct parse is tried first: a valid JSON document may itself contain
-    Markdown code fences inside its strings (e.g. examples in instruction_md).
+    We try a plain parse first, because a valid answer can contain ``` fences
+    inside its text (for example a code example in a task description).
     """
     text = text.strip()
     try:
@@ -126,12 +122,12 @@ def extract_json(text: str) -> Any:
 
 
 def estimate_tokens(text: str) -> int:
-    """Conservative token estimate (code tokenizes at roughly 3.5-4 chars/token)."""
+    """Rough token count: about one token per 3 characters (on the safe side)."""
     return len(text) // 3 + 1
 
 
 def parse_reset(value: str | None) -> float:
-    """Parse Groq's ``x-ratelimit-reset-tokens`` (e.g. ``7.66s``, ``1m2.5s``, ``250ms``)."""
+    """Turn Groq's "wait this long" header (e.g. ``7.66s``, ``1m2.5s``) into seconds."""
     if not value:
         return 0.0
     total = 0.0
@@ -147,8 +143,8 @@ class _Truncated(Exception):
 class LLM:
     def __init__(self, log_dir: Path, backend: str | None = None, replay_dir: Path | None = None,
                  listing: bool = False):
-        """``listing=True`` only needs the API key (used by ``tf models`` to help
-        choose the model and limit settings)."""
+        """With ``listing=True`` only the API key is needed. ``tf models`` uses
+        this to show which models you can pick from."""
         self.backend = backend or os.environ.get("TF_LLM_BACKEND", "groq")
         self.log_dir = Path(log_dir)
         self.replay_dir = replay_dir
@@ -163,7 +159,7 @@ class LLM:
         if self.backend == "replay":
             if replay_dir is None or not Path(replay_dir).is_dir():
                 raise LLMError(f"replay directory not found: {replay_dir}")
-            self.model = "replay"  # no model is called; ignore model settings from .env
+            self.model = "replay"  # no AI is called, so ignore model settings in .env
             self.tpm = 0
             return
         if self.backend not in BACKENDS:
@@ -188,8 +184,8 @@ class LLM:
         if not self.model:
             raise LLMError(f"{cfg['model_env']} is not set (e.g. {cfg['model_env']}="
                            f"{cfg['example_model']} in .env)")
-        # Tokens-per-minute limit of the account/model. Every request must fit
-        # inside it, so prompts are sized from it (see ``input_budget``).
+        # How many tokens per minute the account allows. Each request has to fit
+        # inside that, so we size our prompts from it (see input_budget).
         tpm = setting("tpm_env", "TF_TPM_LIMIT")
         if not tpm:
             if cfg["default_tpm"] is None:
@@ -204,11 +200,11 @@ class LLM:
         self.fallbacks = [m.strip() for m in fallbacks.split(",")
                           if m.strip() and m.strip() != self.model]
 
-    # -- budgets ----------------------------------------------------------------
+    # --- Request size limits ---
     @property
     def input_budget(self) -> int | None:
-        """Max prompt tokens per request, or ``None`` when unlimited (replay, or
-        ``TF_TPM_LIMIT=0``). Stages use it to choose compact, staged prompts."""
+        """How big one request may be, or None if there's no limit. When there is
+        a limit, the build step switches to several smaller requests."""
         if self.backend == "replay" or self.tpm <= 0:
             return None
         return int(self.tpm * float(os.environ.get("TF_INPUT_SHARE", "0.55")))
@@ -223,7 +219,7 @@ class LLM:
             "schema:\n" + json.dumps(strict_schema(schema), separators=(",", ":"))
         )
 
-    # -- public -----------------------------------------------------------------
+    # --- Asking the AI ---
     def structured(
         self,
         stage: str,
@@ -233,7 +229,7 @@ class LLM:
         max_retries: int = 3,
         max_tokens: int | None = None,
     ) -> T:
-        """Return a validated ``schema`` instance for ``prompt``."""
+        """Ask the AI and return its answer, checked against ``schema``."""
         default_max = getattr(self, "cfg", {}).get("max_tokens", 16384)
         max_tokens = max_tokens or int(
             os.environ.get(f"{self.backend.upper()}_MAX_TOKENS")
@@ -272,8 +268,8 @@ class LLM:
                 if self.backend == "replay":
                     break
                 if self.input_budget is not None:
-                    # Tight budget: resend the original prompt with a short note
-                    # instead of the whole previous answer.
+                    # Small size limit: resend the question with a short note about
+                    # what was wrong, instead of the whole previous answer.
                     messages = [{"role": "user", "content": (
                         prompt + "\n\nNOTE: a previous answer was rejected: "
                         + last_error[:600] + "\nReturn a corrected JSON object only."
@@ -291,10 +287,7 @@ class LLM:
             return value
         raise LLMError(f"{stage}/{key}: no schema-valid response: {last_error}")
 
-    def has_replay(self, stage: str, key: str) -> bool:
-        return self.backend != "replay" or self._replay_path(stage, key).exists()
-
-    # -- backends -----------------------------------------------------------------
+    # --- Providers ---
     def _call(self, stage, key, messages, schema, max_tokens, attempt):
         self.usage["calls"] += 1
         if self.backend == "replay":
@@ -305,7 +298,7 @@ class LLM:
         return self._chat(messages, schema, max_tokens)
 
     def _make_client(self):
-        retries = int(os.environ.get("TF_LLM_MAX_RETRIES", "5"))  # SDK retries 429/5xx
+        retries = int(os.environ.get("TF_LLM_MAX_RETRIES", "5"))  # quick retries on busy/rate-limit errors
         if self.backend == "groq":
             from groq import APIStatusError, Groq
 
@@ -317,7 +310,7 @@ class LLM:
                        max_retries=retries), APIStatusError)
 
     def _switch_model(self, reason: str) -> bool:
-        """Move to the next fallback model after a daily-quota error."""
+        """Switch to the next backup model (after a quota or overload error)."""
         if not self.fallbacks:
             return False
         old, self.model = self.model, self.fallbacks.pop(0)
@@ -329,7 +322,7 @@ class LLM:
         return True
 
     def _chat(self, messages, schema, max_tokens):
-        """One chat-completions request (Groq or Gemini's OpenAI-compatible API)."""
+        """Send one request to Groq or Gemini and return the answer text."""
         import time
 
         if self._client is None:
@@ -344,9 +337,9 @@ class LLM:
                     f"prompt of ~{est} tokens does not fit the {self.tpm} tokens/minute limit "
                     f"({self.cfg['tpm_env']}); raise the limit on a higher {label} tier"
                 )
-            # Leave the rest of the per-minute window for the answer.
+            # Whatever the question doesn't use is left for the answer.
             max_tokens = max(1024, min(max_tokens, self.tpm - est - 200))
-            # Pace: wait for the window to refill if the last response said so.
+            # If the provider said we're close to the limit, wait before sending.
             if self._remaining is not None and self._remaining < est + max_tokens // 2:
                 wait = max(0.0, self._reset_at - time.monotonic())
                 if wait > 0:
@@ -370,8 +363,8 @@ class LLM:
 
         overloaded = 0
         while True:
-            # Strict structured outputs make the server enforce the schema; models
-            # without support fall back to plain JSON mode (pydantic still validates).
+            # Ask the provider to enforce our JSON shape. If a model can't do that,
+            # use plain JSON mode; we check the shape ourselves either way.
             fmt: dict[str, Any] = {"type": "json_object"}
             if (os.environ.get("TF_JSON_MODE", "schema") == "schema"
                     and self.model not in self._json_schema_unsupported):
@@ -394,7 +387,7 @@ class LLM:
                     raise LLMError(
                         f"request too large for the {label} tokens/minute limit: {e}") from e
                 if e.status_code == 503:
-                    # "Model overloaded": wait patiently, then try a fallback model.
+                    # The model is overloaded: wait a bit, then try a backup model.
                     overloaded += 1
                     if overloaded <= int(os.environ.get("TF_OVERLOAD_RETRIES", "3")):
                         wait = 20.0 * overloaded
@@ -435,12 +428,12 @@ class LLM:
         return choice.message.content or "", usage
 
     def list_models(self) -> list[str]:
-        """Model ids the configured key can use (for choosing GEMINI_MODEL etc.)."""
+        """List the models this API key can use."""
         if self._client is None:
             self._client, self._status_error = self._make_client()
         return sorted(m.id.removeprefix("models/") for m in self._client.models.list().data)
 
-    # -- helpers ----------------------------------------------------------------
+    # --- Helpers ---
     def _replay_path(self, stage: str, key: str) -> Path:
         return Path(self.replay_dir) / stage / f"{key}.json"
 
@@ -449,7 +442,7 @@ class LLM:
         safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", key)
         path = self.log_dir / f"{self.seq:03d}_{stage}_{safe}.json"
         n = 2
-        while path.exists():  # a reused run id must never overwrite audit logs
+        while path.exists():  # never overwrite an earlier log, even if a run name is reused
             path = self.log_dir / f"{self.seq:03d}_{stage}_{safe}.{n}.json"
             n += 1
         write_json(path, record)

@@ -1,4 +1,4 @@
-"""Run click's pytest inside the pinned base image against a host checkout."""
+"""Run click's tests inside Docker, against any copy of the click code."""
 
 from __future__ import annotations
 
@@ -32,11 +32,11 @@ def run_pytest(
     timeout: float = 900,
     debug_output: bool = False,
 ) -> PytestRun:
-    """Run pytest in ``image`` with ``checkout`` mounted at /app.
+    """Run pytest in a container, using the click code in ``checkout``.
 
-    The image has click installed in editable mode from /app, so mounting a
-    different checkout over /app tests that checkout. Outcomes per node ID
-    are recorded by the ``tf_results`` plugin shipped in the templates.
+    The image has click installed from /app, so mounting another copy of the
+    code at /app means the tests run against that copy. The result of every
+    single test is saved by our small tf_results.py plugin.
     """
     with tempfile.TemporaryDirectory(prefix="tf-pytest-") as out:
         os.chmod(out, 0o777)

@@ -1,13 +1,19 @@
-"""Stage 6 - ``tf validate <id|--all>``: Harbor nop and oracle runs.
+"""Step 6 - ``tf validate <id|--all>``: prove each task grades correctly, using Harbor.
 
-For each task::
+Two test runs per task:
 
-    harbor run -p tasks/<task> -a nop    -k 1 -o <out> --no-delete -y   -> 0.0
-    harbor run -p tasks/<task> -a oracle -k 1 -o <out> --no-delete -y   -> 1.0
+- "nop": an agent that does nothing. The score must be 0.0 (the tests really
+  need the new feature).
+- "oracle": an agent that applies our reference solution. The score must be
+  1.0 (the task is solvable and the tests agree with the solution).
 
-Logs and rewards are copied into ``validation/<task>/{nop,oracle}/`` and a
-summary is written to ``validation/<task>/validation.json``. A missing reward
-(null) means the environment crashed and is reported as such.
+The commands are the ones from the hackathon brief::
+
+    harbor run -p tasks/<task> -a nop    -k 1 -o <out> --no-delete -y
+    harbor run -p tasks/<task> -a oracle -k 1 -o <out> --no-delete -y
+
+Logs and scores are copied to validation/<task>/. No score at all means the
+environment crashed, and we report that separately.
 """
 
 from __future__ import annotations

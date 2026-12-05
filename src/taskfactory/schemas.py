@@ -1,4 +1,4 @@
-"""Pydantic schemas for every structured LLM response."""
+"""The exact JSON shapes the AI must answer in. Anything else is rejected."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ class TestRegen(Strict):
     notes: str = ""
 
 
-# -- staged build (small-context mode) ------------------------------------------
+# --- Shapes for the step-by-step build (small request limits) ---
 class SpecOutput(Strict):
     instruction_md: str = Field(description="Full task statement shown to the agent")
     needed_units: list[str] = Field(

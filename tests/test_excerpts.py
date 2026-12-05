@@ -1,4 +1,4 @@
-from taskfactory.excerpts import index, render, select, units
+from taskfactory.excerpts import index, render, units
 
 MODULE = '''import os
 
@@ -71,9 +71,3 @@ def test_render_strips_class_docstring_and_respects_budget(tmp_path):
     small, _ = render(root, ["src/click/m.py"], ["Widget.alias_lookup", "Widget.render"], [], 200)
     assert "alias_lookup" in small and "Widget.render)" not in small
 
-
-def test_select_scores_by_vocabulary(tmp_path):
-    root = _repo(tmp_path)
-    text = select(root, ["src/click/m.py"], ["command alias lookup"], 300)
-    assert "alias_lookup" in text
-    assert "unrelated" not in text

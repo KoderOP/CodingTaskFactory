@@ -1,13 +1,14 @@
-"""Check that a proposed feature does not already exist upstream.
+"""Make sure a suggested feature doesn't already exist in click.
 
-For each novelty term (identifier) we search:
-1. ``src/`` of every click release tag newer than the base tag, and
-   ``origin/main`` (``git grep -w``);
-2. GitHub pull requests of pallets/click whose title or body mentions the
-   term (via ``gh`` when available, else the public REST search API).
+The AI gives a few names the new feature would introduce (like ``ByteSize``).
+For each one we search:
 
-Source hits reject the proposal. Open PRs whose *title* contains the term
-also reject it; other PR hits are recorded for the audit trail.
+1. click's code in every newer release and on its main branch;
+2. click's GitHub pull requests (with the ``gh`` tool if installed,
+   otherwise GitHub's public search API).
+
+If the name shows up in newer code, or in the title of an open pull request,
+the idea is rejected. Everything we found is saved in the task's task.toml.
 """
 
 from __future__ import annotations
@@ -61,9 +62,9 @@ def search_prs(term: str) -> list[dict[str, Any]]:
 
 
 def check_novelty(repo: Path, base_tag: str, terms: list[str], offline: bool = False) -> dict[str, Any]:
-    """A term that already exists at the base commit cannot show that a feature is
-    new (it is e.g. an existing class the feature builds on), so it is recorded but
-    ignored. Only terms the feature *introduces* are searched in later refs/PRs."""
+    """Search for each name the feature introduces. Names that already exist in
+    our version of click (like ``BadParameter``) prove nothing, so they are noted
+    and skipped."""
     run(["git", "fetch", "-q", "--tags", "origin"], cwd=repo, check=False, timeout=300)
     refs = later_refs(repo, base_tag)
     report: dict[str, Any] = {"checked_at": now_iso(), "refs_searched": refs, "terms": {}}
@@ -80,7 +81,7 @@ def check_novelty(repo: Path, base_tag: str, terms: list[str], offline: bool = F
         if not offline:
             try:
                 prs = search_prs(term)
-            except Exception as e:  # network trouble is recorded, not fatal
+            except Exception as e:  # if GitHub can't be reached, note it and carry on
                 prs, entry["pr_search_error"] = [], str(e)
             entry["pr_hits"] = prs
             entry["blocking_open_prs"] = [

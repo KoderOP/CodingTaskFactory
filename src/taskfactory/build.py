@@ -1,16 +1,19 @@
-"""Stage 4 - ``tf build <id>``: instruction, reference patch and feature tests.
+"""Step 4 - ``tf build <id>``: turn one feature idea into a working task.
 
-The LLM returns a :class:`BuildOutput` (instruction + search/replace edits +
-test file). Code then:
+The AI writes three things: the task description, the code change (as
+"find this text, replace it with that" edits) and the tests. We never trust
+that output; we check it:
 
-1. applies the edits in a fresh git worktree at ``base_commit`` (every
-   ``search`` must match exactly once, paths must stay under ``src/click``);
-2. runs the feature tests WITH the patch (all must pass);
-3. runs click's existing suite WITH the patch (every pass_to_pass ID must pass);
-4. runs the feature tests WITHOUT the patch (every test must fail);
-5. checks the instruction does not leak tests or solution internals.
+1. Apply the edits to a fresh copy of click. Every "find" text must appear
+   exactly once, and only files under src/click may be changed.
+2. Run the new tests on the changed code. They must all pass.
+3. Run click's own test suite on the changed code. Nothing may break.
+4. Run the new tests on the original code. They must all fail (otherwise
+   they don't test anything new).
+5. Make sure the description doesn't give away the tests or the solution.
 
-Failures are fed back to the LLM for up to ``MAX_REPAIR_LOOPS`` repairs.
+If any check fails, the AI gets the exact problem back and tries again
+(up to MAX_REPAIR_LOOPS times).
 """
 
 from __future__ import annotations
@@ -44,7 +47,7 @@ class EditError(ValueError):
     pass
 
 
-# -- worktrees -------------------------------------------------------------------
+# --- Scratch copies of click ---
 def make_worktree(p: Paths, base_commit: str, name: str) -> Path:
     wt = p.work / name
     if wt.exists():
@@ -59,7 +62,7 @@ def remove_worktree(p: Paths, wt: Path) -> None:
     run(["git", "worktree", "remove", "--force", str(wt)], cwd=p.click, check=False)
 
 
-# -- edits -----------------------------------------------------------------------
+# --- Applying the AI's code edits ---
 def _looks_like_diff(text: str) -> bool:
     lines = [ln for ln in text.splitlines() if ln.strip()]
     marked = [ln for ln in lines if re.match(r"^[+-](?![+-=])", ln)]
@@ -70,13 +73,13 @@ _ADDED_MARK = re.compile(r"^\+(?=[ \t]|$)", re.M)
 
 
 def strip_added_markers(text: str) -> str:
-    """Remove stray diff ``+`` markers from added lines (``+    code`` / ``+``).
-    Such a line is never valid source in click (continuations are indented)."""
+    """Remove stray "+" signs the AI sometimes leaves at the start of lines,
+    copied from diff output. Real click code never starts a line with "+"."""
     return _ADDED_MARK.sub("", text)
 
 
-# Units whose output click's own tests compare exactly; changing them always
-# breaks pass_to_pass tests (see docs/HARBOR_NOTES.md, conflict 6).
+# click's own tests compare the output of these methods exactly, so any
+# change to them breaks existing tests. The AI is not allowed to edit them.
 PROTECTED_METHODS = ("to_info_dict",)
 
 
@@ -84,10 +87,10 @@ def apply_edits(root: Path, edits: list[Any]) -> list[str]:
     touched = []
     for i, e in enumerate(edits):
         for name in PROTECTED_METHODS:
-            # Only changing an EXISTING method is blocked (the search text is part
-            # of it); a new class may define its own to_info_dict().
+            # Only editing an existing method is blocked. A brand-new class is
+            # allowed to define its own to_info_dict().
             m = re.search(rf"def {name}\b", e.search)
-            # Context lines that reappear unchanged in `replace` are fine.
+            # It's fine if the method only appears as unchanged surrounding text.
             if m and e.search[m.start():] not in e.replace:
                 raise EditError(
                     f"edit {i}: do not modify {name}(): click's existing tests compare its "
@@ -150,7 +153,7 @@ def make_patch(wt: Path) -> str:
     return patch
 
 
-# -- leak checks -----------------------------------------------------------------
+# --- Checking the description doesn't give answers away ---
 def leak_problems(out: BuildOutput) -> list[str]:
     text = out.instruction_md
     problems = []
@@ -165,7 +168,7 @@ def leak_problems(out: BuildOutput) -> list[str]:
     return problems
 
 
-# -- verification ----------------------------------------------------------------
+# --- Running the tests ---
 def verify(state, p2p: list[str], patched: Path, pristine: Path, test_rel: str) -> dict[str, Any]:
     feat = run_pytest(state.image, patched, [test_rel], debug_output=True)
     ids = sorted(k for k in feat.outcomes if k.startswith(test_rel + "::"))
@@ -248,9 +251,9 @@ Source files at the base commit:
 """
 
 
-# -- builders: full-context (one call) and staged (small-context mode) -----------
+# --- Two ways of asking the AI: one big request, or several small ones ---
 def summarize_failure(report: dict[str, Any], limit: int = 2500) -> str:
-    """Short, model-friendly summary of a verification report."""
+    """Turn a failed check into a short message the AI can act on."""
     parts = []
     if report.get("too_few_tests") is not None:
         parts.append(f"Only {report['too_few_tests']} feature tests were collected; at least "
@@ -277,7 +280,7 @@ def summarize_failure(report: dict[str, Any], limit: int = 2500) -> str:
 
 
 def normalize_unit_name(name: str) -> str:
-    """Accept the index's display form (``Group: add_command``) and dotted names."""
+    """Accept both ``Group: add_command`` and ``Group.add_command`` spellings."""
     name = name.strip().strip("`")
     if ":" in name:
         head, _, method = name.partition(":")
@@ -286,7 +289,7 @@ def normalize_unit_name(name: str) -> str:
 
 
 def click_output_sections(output: str) -> str:
-    """The "click output" sections added by the tf_debug plugin, deduplicated."""
+    """Pull out what the CLI printed in failing tests (added by tf_debug.py)."""
     blocks = re.findall(r"-+ click output -+\n(.*?)(?=\n_{3,} |\n=+ |\n-+ [A-Za-z]|\Z)",
                         output, re.S)
     seen, out = set(), []
@@ -299,9 +302,9 @@ def click_output_sections(output: str) -> str:
 
 
 def units_matching_output(root: Path, files: list[str], output: str) -> list[str]:
-    """Source units that contain the messages the CLI printed (``Error: ...``),
-    or that raise NoArgsIsHelpError when the CLI printed its help page instead
-    of running. These are on the failing code path."""
+    """Find the click functions that produced what the CLI printed (for example
+    the code that raises "Error: Missing command."). Those are the places the
+    AI should look at when fixing its code."""
     from .excerpts import units as all_units
 
     needles = {m.strip().rstrip(".") for m in re.findall(r"Error: ([^\n'\"]{6,80})", output)}
@@ -320,7 +323,8 @@ def units_matching_output(root: Path, files: list[str], output: str) -> list[str
 
 
 class FullBuilder:
-    """One call returns the whole BuildOutput; used when context is unlimited."""
+    """Ask for everything in one request, with whole source files included.
+    Used when the AI provider allows big requests."""
 
     def __init__(self, rc: RunContext, p: Paths, prop: FeatureProposal, task_id: str):
         self.rc, self.p, self.prop, self.task_id = rc, p, prop, task_id
@@ -339,9 +343,10 @@ class FullBuilder:
 
 
 class StagedBuilder:
-    """Several small calls, each within the per-request token budget:
-    spec (+ which source units are needed) -> edits (from verbatim excerpts)
-    -> tests; repairs regenerate only the part at fault."""
+    """Ask in several small requests, for providers with tight size limits:
+    first the description (plus which functions it needs to see), then the code
+    change (shown only those functions), then the tests. On failure, only the
+    broken part is asked for again."""
 
     MAX_UNITS = 10
 
@@ -353,7 +358,7 @@ class StagedBuilder:
         self.instruction = ""
         self.units: list[str] = []
 
-    # prompts -------------------------------------------------------------------
+    # --- What we ask the AI ---
     def _proposal_brief(self) -> str:
         d = self.prop.model_dump(include={"title", "kind", "summary", "behaviour_rules",
                                           "public_api", "files_touched"})
@@ -385,7 +390,7 @@ Source index (click {load_prepare(self.p).tag}):
         self.instruction = out.instruction_md
         self.units = [normalize_unit_name(n) for n in out.needed_units][: self.MAX_UNITS]
         if "src/click/__init__.py" in self.files:
-            # New public names are exported here: always show the real import block.
+            # New public names get exported here, so always show the real import list.
             self.units = ["imports", *self.units]
 
     def edits(self, feedback: str = "", key: str = "edits",
@@ -396,8 +401,8 @@ Source index (click {load_prepare(self.p).tag}):
         llm = self.rc.llm
         prev_text = ""
         if previous:
-            # Show the model its own last attempt so a repair can debug it rather
-            # than start over; each edit carries the original code (search) too.
+            # Show the AI its previous attempt so it can fix it instead of starting
+            # over. Each edit also contains the original code it replaced.
             blocks = [
                 f"--- edit {i}: {e.path}\nSEARCH:\n{e.search}\nREPLACE:\n{e.replace}"
                 for i, e in enumerate(previous)
@@ -407,8 +412,8 @@ Source index (click {load_prepare(self.p).tag}):
             extra = units_matching_output(self.p.click, self.files, feedback)
             extra += self._extra_units_hint(feedback)
             if extra:
-                # Units on the failing path go first so they survive the budget,
-                # after the (small, always needed) import block.
+                # Code related to the failure goes first so it fits in the request,
+                # right after the import list.
                 pinned = ["imports"] if "imports" in self.units else []
                 self.units = list(dict.fromkeys(pinned + extra + self.units))[: self.MAX_UNITS + 4]
                 log.info("build %s: repair excerpts prioritise %s", self.task_id, extra)
@@ -436,7 +441,7 @@ Source excerpts (unmodified base commit):
 """
         budget = (llm.input_budget or 10**6) - llm.overhead_tokens(EditsOutput) - estimate_tokens(head)
         if previous and budget * 3 < 1500:
-            # Too little room for both: keep the previous edits, drop the excerpts.
+            # Not enough room for both: keep the previous edits, skip the source code.
             excerpt_index = index(self.p.click, self.files)[:1500]
             out = llm.structured("build", f"{self.task_id}-{key}",
                                  head + "(omitted for space; unit index:)\n" + excerpt_index,
@@ -451,8 +456,8 @@ Source excerpts (unmodified base commit):
         return out.edits
 
     def _extra_units_hint(self, feedback: str) -> list[str]:
-        """Units mentioned in a failure (e.g. ``parse_args`` in a traceback) that
-        exist in the touched files but were not shown yet."""
+        """Functions named in an error (like ``Group.parse_args``) that the AI
+        hasn't been shown yet."""
         from .excerpts import units as all_units
 
         names = set()
@@ -460,8 +465,8 @@ Source excerpts (unmodified base commit):
             path = self.p.click / rel
             if path.is_file():
                 names |= {u.name for u in all_units(path, rel)}
-        # Only qualified mentions (``Group.parse_args``) count: bare method names
-        # such as ``__init__`` or ``convert`` match every class and add noise.
+        # Only count full names like ``Group.parse_args``. A bare name such as
+        # ``__init__`` exists in every class and would pull in unrelated code.
         qualified = set(re.findall(r"\b([A-Z][A-Za-z0-9_]*\.[a-z_][A-Za-z0-9_]*)", feedback))
         return [n for n in sorted(names)
                 if n in qualified and n not in self.units
@@ -502,7 +507,7 @@ Decide which side contradicts the specification: the "implementation" or the "te
         log.info("build %s diagnosis: %s (%s)", self.task_id, out.culprit, out.reason[:120])
         return out.culprit
 
-    # strategy interface ----------------------------------------------------------
+    # --- Used by the build loop ---
     def _assemble(self, edits: list[FileEdit], tests: TestsOutput) -> BuildOutput:
         return BuildOutput(instruction_md=self.instruction, edits=edits,
                            test_file_name=tests.test_file_name, test_code=tests.test_code)
@@ -543,13 +548,13 @@ Decide which side contradicts the specification: the "implementation" or the "te
         return self._assemble(edits, tests)
 
 
-# -- pruning a disputed test --------------------------------------------------------
+# --- Dropping a test the AI can't agree with ---
 MAX_PRUNED = 2
 
 
 def prune_candidates(report: dict[str, Any]) -> list[str]:
-    """Failing feature tests that may be pruned: only a few tests fail WITH the
-    patch, nothing else is wrong, and enough tests remain."""
+    """Tests we may drop: only a handful fail, nothing else is wrong, and
+    enough tests would still be left."""
     ids = report.get("feature_test_ids") or []
     failing = [i for i in report.get("with_patch_failing") or [] if "::" in i]
     if (report.get("p2p_failing") or report.get("pass_without_patch")
@@ -564,7 +569,7 @@ def prune_candidates(report: dict[str, Any]) -> list[str]:
 
 
 def prune_tests(test_code: str, failing: list[str], ids: list[str]) -> tuple[str, list[str]]:
-    """Remove top-level test functions all of whose collected cases fail."""
+    """Delete test functions whose every case is failing."""
     import ast as _ast
 
     def func(node_id: str) -> str:
@@ -588,8 +593,8 @@ def prune_tests(test_code: str, failing: list[str], ids: list[str]) -> tuple[str
 
 
 def choose_builder(rc: RunContext, p: Paths, prop: FeatureProposal) -> type:
-    """FullBuilder (one call with whole source files) whenever that prompt fits the
-    backend's per-request budget; StagedBuilder (small calls on excerpts) otherwise."""
+    """Use one big request when it fits the provider's size limit, otherwise
+    several small ones."""
     from .llm import estimate_tokens
 
     budget = rc.llm.input_budget
@@ -599,7 +604,7 @@ def choose_builder(rc: RunContext, p: Paths, prop: FeatureProposal) -> type:
     return FullBuilder if need <= budget else StagedBuilder
 
 
-# -- stage entry point ---------------------------------------------------------------
+# --- The build step itself ---
 def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
           extra_feedback: str | None = None, resume: bool = False,
           from_run: str | None = None) -> dict[str, Any]:
@@ -667,9 +672,9 @@ def build(rc: RunContext, task_id: str, initial: BuildOutput | None = None,
         if not problem:
             patch = make_patch(patched)
             break
-        # After repeated repairs, a test or two that the reference and the tests
-        # still disagree on is pruned instead of burning more LLM calls; the
-        # mutation stage later checks the remaining tests are still strong.
+        # After a couple of repair rounds, if only one or two tests still disagree
+        # with the solution, drop them instead of spending more AI calls. Mutation
+        # testing later checks that the remaining tests are still strong enough.
         candidates = prune_candidates(report) if failure.get("kind") == "verify" else []
         if candidates and (loops >= 2 or resumed_from) and len(pruned) < MAX_PRUNED:
             new_code, names = prune_tests(out.test_code, candidates, report["feature_test_ids"])

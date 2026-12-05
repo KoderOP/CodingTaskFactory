@@ -1,14 +1,14 @@
-"""Near-duplicate detection between candidate tasks.
+"""Spot ideas that are basically the same task in different words.
 
-A task fingerprint is (feature area, files touched, API surface tokens,
-behaviour text tokens). Similarity is a weighted sum::
+Each idea gets a "fingerprint": its area of click, the files it changes, the
+words in its new names, and the words describing its behaviour. Two
+fingerprints are compared like this (overlap = shared items / all items)::
 
-    0.3 * same_area + 0.2 * J(files) + 0.2 * J(api tokens) + 0.3 * J(text tokens)
+    0.3 if same area + 0.2 x file overlap + 0.2 x name overlap + 0.3 x description overlap
 
-where J is the Jaccard index (J of two empty sets is 0 for the token sets).
-Pairs at or above ``THRESHOLD`` are near-duplicates; the lower-ranked one is
-rejected. The text component catches tasks that differ mainly in wording
-(e.g. two "parse a number with a unit suffix" ParamTypes).
+A score of 0.6 or more means "near-duplicate", and the later idea is dropped.
+The description part catches look-alikes such as two "parse a number with a
+unit" types (ByteSize vs Duration).
 """
 
 from __future__ import annotations

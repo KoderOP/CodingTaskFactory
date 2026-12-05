@@ -1,8 +1,8 @@
-"""Minimal pytest plugin: record the outcome of every test node ID as JSON.
+"""Tiny pytest plugin that saves the result of every test to a JSON file.
 
-Loaded with ``-p tf_results``. Writes ``{node_id: outcome}`` to the path in
-the ``TF_RESULTS`` environment variable. A test counts as ``passed`` only if
-setup, call and teardown all succeeded.
+Turned on with ``-p tf_results``. Writes ``{test name: passed/failed/skipped}``
+to the file named in the TF_RESULTS environment variable. A test only counts
+as passed if its setup, the test itself and its cleanup all worked.
 """
 
 import json

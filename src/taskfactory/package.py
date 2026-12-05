@@ -1,16 +1,15 @@
-"""Stage 5 - ``tf package <id>``: emit the Harbor task folder.
+"""Step 5 - ``tf package <id>``: write the finished task folder in Harbor's format.
 
-Layout (verified against harbor 0.25.0, see docs/HARBOR_NOTES.md)::
+What ends up in ``tasks/click-<id>/``::
 
-    tasks/<id>/
-      instruction.md          # only file the agent sees
-      task.toml               # metadata incl. base_commit, licence, novelty check
-      environment/Dockerfile  # click at base_commit, pinned Python + test deps
-      solution/solve.sh       # oracle entrypoint: git apply solution.patch
-      solution/solution.patch
-      tests/test.sh           # verifier entrypoint -> /logs/verifier/reward.txt
-      tests/grade.py tests/tf_results.py
-      tests/test_feature_*.py tests/fail_to_pass.json tests/pass_to_pass.json
+    instruction.md          what the AI agent is asked to build (all it sees)
+    task.toml               details: click version, licence, difficulty, novelty check
+    environment/Dockerfile  how to build the starting point: click at the pinned commit
+    solution/               the reference solution and the script that applies it
+    tests/                  the hidden tests and the script that scores the agent
+
+The layout follows what Harbor 0.25 expects (see docs/HARBOR_NOTES.md).
+Every folder is checked with ``harbor lint`` before we accept it.
 """
 
 from __future__ import annotations
@@ -36,8 +35,8 @@ def task_toml(task_id: str, prop, verdict, build, state) -> dict[str, Any]:
     novelty = verdict.get("novelty", {})
     return {
         "schema_version": "1.4",
-        # Only the agent's source tree is carried into the separate verifier
-        # container; click's own tests there stay pristine.
+        # The tests run in a fresh container that only receives the agent's
+        # src/ folder, so the agent can't edit the tests it is graded on.
         "artifacts": ["/app/src"],
         "task": {
             "name": f"{TASK_ORG}/click-{task_id}",
@@ -94,13 +93,13 @@ def task_toml(task_id: str, prop, verdict, build, state) -> dict[str, Any]:
 
 
 def package(rc: RunContext, task_id: str, lint: bool = True, name: str | None = None) -> Path:
-    """Write ``tasks/click-<name or task_id>``; ``name`` keeps e.g. a live-generated
-    variant from overwriting an existing task with the same proposal id."""
+    """Write the task folder. ``name`` lets you save a second version of the same
+    idea (for example one made by a live AI) without overwriting the first."""
     p = rc.p
     state = load_prepare(p)
     bdir = p.builds / task_id
     build = read_json(bdir / "build.json")
-    # Use exactly the proposals file the build used (see propose.load_proposal).
+    # Use the same feature idea the build step used.
     source = Path(build["proposal_source"]) if build.get("proposal_source") else None
     prop, verdict, _ = load_proposal(p, task_id, source=source)
     if build.get("status") != "ok":

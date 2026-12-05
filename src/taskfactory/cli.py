@@ -1,4 +1,4 @@
-"""``tf`` command line interface. Every stage can be rerun on its own."""
+"""The ``tf`` command. Each step of the pipeline is its own subcommand."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def _main(argv: list[str] | None = None) -> int:
 
     a = ap.parse_args(argv)
     setup_logging(a.verbose)
-    # Secrets such as GROQ_API_KEY live in <repo>/.env (gitignored).
+    # API keys live in the .env file at the repo root (never committed).
     load_dotenv(paths().root / ".env")
     rc = RunContext.create(a.run_id)
 

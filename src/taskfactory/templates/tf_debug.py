@@ -1,9 +1,9 @@
-"""Build-time pytest plugin (not shipped in tasks): attach what click printed.
+"""Helper used only while building tasks (not included in them).
 
-Wraps ``click.testing.CliRunner.invoke`` so that, when a test fails, its
-report gets a "click output" section with the exit code, exception and output
-of the CLI invocations it made. The task factory feeds this back to the LLM
-so it can see e.g. ``Error: Missing command.`` instead of ``SystemExit: 2``.
+When a test fails, this adds what the command-line app actually printed to
+the failure report: its exit code and its output. We pass that back to the
+AI, so instead of a bare "exit code 2" it sees the real message, such as
+"Error: Missing command.", and knows where to look.
 """
 
 import pytest

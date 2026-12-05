@@ -1,9 +1,10 @@
-"""Stage 2 - ``tf mine``: static analysis of click into a compact repo map.
+"""Step 2 - ``tf mine``: make a summary ("map") of click's code for the AI.
 
-The map (``.cache/state/repo_map.json``) is the LLM's context for proposing
-features: public exports, classes with their public methods and ``__init__``
-signatures, ParamType subclasses, decorators, Context settings, formatting
-helpers, plus an index of the existing tests.
+We read click's source with Python's own parser and write down what's in it:
+public names, classes and their methods, the options of Command/Group/Option,
+the parameter types, decorators and the existing tests. The AI reads this map
+when it suggests new features, so it knows what click already has.
+Saved to .cache/state/repo_map.json.
 """
 
 from __future__ import annotations
@@ -136,7 +137,7 @@ def mine(p: Paths) -> dict[str, Any]:
 
 
 def compact_map(repo_map: dict[str, Any]) -> dict[str, Any]:
-    """Smaller view of the map for prompts (drops line numbers and docs of methods)."""
+    """A shorter version of the map to send to the AI."""
     keep = {k: v for k, v in repo_map.items() if k not in ("modules", "tests")}
     keep["modules"] = {
         name: {
@@ -151,7 +152,7 @@ def compact_map(repo_map: dict[str, Any]) -> dict[str, Any]:
 
 
 def slim_map(repo_map: dict[str, Any]) -> dict[str, Any]:
-    """Smallest useful view for small-context models: public surface only."""
+    """The shortest version, for providers with small request limits."""
     keep = {k: repo_map[k] for k in (
         "tag", "public_exports", "param_types", "decorators", "context_settings",
         "command_init", "group_init", "parameter_init", "option_init", "shell_completion",

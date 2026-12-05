@@ -1,12 +1,14 @@
-"""Stage 3 - ``tf propose``: LLM proposes candidate features; code filters them.
+"""Step 3 - ``tf propose``: the AI suggests new features, our code filters them.
 
-Every LLM claim is checked before use:
-- ``files_touched`` must exist in click at the base commit (or be a new file
-  under ``src/click``);
-- ``public_api`` names of the form ``click.X`` must not already be exported;
-- novelty terms are searched in later releases, ``main`` and PRs;
-- near-duplicates (see ``similarity``) are rejected, and selection prefers one
-  task per feature area.
+Nothing the AI says is taken on trust:
+
+- the files it wants to change must really exist in click;
+- the new names it wants to add (``click.X``) must not exist already;
+- the idea must not exist in newer click versions or open pull requests;
+- ideas too similar to one we already picked are dropped.
+
+We then pick a spread of ideas: one per area of click first (types, options,
+help output, groups, value sources, shell completion).
 """
 
 from __future__ import annotations
@@ -73,8 +75,7 @@ Repository map (JSON):
 
 
 def normalize_files(prop: FeatureProposal, click_dir) -> None:
-    """Map bare module names (``core.py``) to ``src/click/core.py`` when that file
-    exists; anything else is left for ``validate_claims`` to judge."""
+    """Fix short file names (``core.py`` -> ``src/click/core.py``) when the file exists."""
     fixed = []
     for f in prop.files_touched:
         f = f.strip().lstrip("./")
@@ -113,7 +114,7 @@ def prop_fingerprint(prop: FeatureProposal | dict[str, Any],
 def select(
     proposals: list[FeatureProposal], count: int, verdicts: dict[str, dict[str, Any]]
 ) -> list[str]:
-    """Reject near-duplicates, then pick ``count`` tasks, one per area first."""
+    """Drop near-duplicates, then pick ``count`` ideas, one per area first."""
     fps = {p.id: prop_fingerprint(p) for p in proposals}
     kept: list[str] = []
     for p in proposals:
@@ -147,7 +148,7 @@ def select(
 
 
 def request_proposals(rc: RunContext, repo_map: dict[str, Any], n: int) -> ProposalBatch:
-    """One call when the context allows it, otherwise several small batches."""
+    """Ask for all ideas at once if it fits, otherwise a few at a time."""
     from .llm import estimate_tokens
 
     llm = rc.llm
@@ -216,16 +217,16 @@ def propose(rc: RunContext, count: int = 5, candidates: int | None = None,
 
 
 def _kind(backend: str | None) -> str | None:
-    """Proposals from any live backend (groq, gemini) may be built by any live
-    backend; replay proposals only by replay."""
+    """Ideas from a live AI (Groq or Gemini) can be built by either live AI.
+    Recorded demo ideas only go with the recorded demo."""
     if not backend:
         return None
     return "replay" if backend == "replay" else "live"
 
 
 def proposals_meta(run_dir: Path) -> tuple[str | None, str]:
-    """(backend, created_at) of a run's proposals; older runs are inferred from
-    their LLM audit logs."""
+    """Which AI made a run's ideas, and when. For older runs we read it from
+    their saved AI logs."""
     data = read_json(run_dir / "proposals.json")
     backend, created = data.get("backend"), data.get("created_at", "")
     if backend is None or not created:
@@ -239,7 +240,7 @@ def proposals_meta(run_dir: Path) -> tuple[str | None, str]:
 
 def proposal_sources(p, run: str | None = None, backend: str | None = None,
                      current_run: Path | None = None) -> list[Path]:
-    """Where to look for a proposal, most specific first."""
+    """The idea files to search, best match first."""
     if run:
         path = p.runs / run / "proposals.json"
         if not path.exists():
@@ -256,15 +257,18 @@ def proposal_sources(p, run: str | None = None, backend: str | None = None,
                 if _kind(backend) is None or _kind(run_backend) == _kind(backend):
                     runs.append((created, d.name, d / "proposals.json"))
     sources += [path for _, _, path in sorted(runs, reverse=True)]
-    sources.append(p.state / "proposals.json")  # legacy fallback
+    sources.append(p.state / "proposals.json")  # last resort: the shared cache
     return sources
 
 
 def load_proposal(p, task_id: str, run: str | None = None, backend: str | None = None,
                   current_run: Path | None = None, source: Path | None = None,
                   ) -> tuple[FeatureProposal, dict[str, Any], Path]:
-    """Find ``task_id`` in the proposals of the run that created it (see
-    ``proposal_sources``), so e.g. a replay demo cannot shadow live proposals."""
+    """Find a feature idea by id, in the run that created it.
+
+    Search order: the run you name (``--from-run``), the current run, the
+    newest run made by the same kind of AI, and finally the shared cache. This
+    stops a later demo run from hiding ideas made by a live AI."""
     for path in [source] if source else proposal_sources(p, run, backend, current_run):
         if not path or not path.exists():
             continue

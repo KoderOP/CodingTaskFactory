@@ -1,4 +1,4 @@
-"""Paths and constants shared by every pipeline stage."""
+"""Settings and folder locations used by every step."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ REPO_GIT = REPO_URL + ".git"
 LICENSE = "BSD-3-Clause"
 TASK_ORG = "tracii"
 PYTHON_IMAGE = "python:3.12.12-slim-bookworm"
-# Exact test dependency versions from click's uv.lock at 8.5.1. ``prepare``
-# re-reads uv.lock and refuses to continue if they changed.
+# The exact test tool versions click 8.5.1 uses (from its uv.lock file).
+# ``tf prepare`` re-checks them and stops if click's lock file disagrees.
 TEST_PINS = {
     "flit_core": "3.12.0",
     "pytest": "9.0.2",
@@ -21,14 +21,12 @@ TEST_PINS = {
     "packaging": "26.0",
     "pygments": "2.20.0",
 }
-FEATURE_TEST_GLOB = "test_feature_*.py"
 MAX_REPAIR_LOOPS = 4
 MUTATION_THRESHOLD = 0.8
 MIN_MUTANTS = 5
 MAX_MUTANTS = 12
 
 TEMPLATES = Path(__file__).parent / "templates"
-PROMPTS = Path(__file__).parent / "prompts"
 
 
 @dataclass(frozen=True)

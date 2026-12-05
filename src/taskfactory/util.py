@@ -1,4 +1,4 @@
-"""Small helpers: subprocess, JSON IO, logging, run directories."""
+"""Small shared helpers: running commands, reading/writing JSON, logging, timestamps."""
 
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ def setup_logging(verbose: bool = False) -> None:
 
 
 def load_dotenv(path: Path) -> list[str]:
-    """Load ``KEY=VALUE`` lines from ``path`` into ``os.environ``.
+    """Read ``KEY=VALUE`` lines from a .env file into the environment.
 
-    Variables already set in the environment win. Blank lines and ``#``
-    comments are ignored; surrounding quotes are stripped. Returns the keys set.
+    Anything already set in your shell wins. Empty lines and ``#`` comments are
+    skipped, and quotes around values are removed. Returns the names it set.
     """
     import os
 

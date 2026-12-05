@@ -1,12 +1,11 @@
-"""Authoring helper: turn a hand-written solution worktree into a replay fixture.
+"""Turn a hand-made solution into a recorded AI answer for the demo.
 
-Used when the "LLM" role is played interactively (see docs/TECHNICAL.md): the
-author implements the feature in a git worktree of click at the base commit,
-writes instruction.md and the feature test file, and this script converts the
-worktree diff into the exact ``BuildOutput`` JSON the pipeline's build stage
-consumes (search/replace edits that each match exactly once).
+This is how the six showcase tasks were recorded (see docs/TECHNICAL.md): the
+feature was written by hand in a copy of click, along with its description
+and tests. This script turns that into exactly the JSON the build step
+expects from an AI, so ``make demo`` can replay it without any API key.
 
-    python tools/export_fixture.py <worktree> <instruction.md> <tests/test_feature_x.py> <out.json>
+    python tools/export_fixture.py <click copy> <instruction.md> <tests/test_feature_x.py> <out.json>
 """
 
 from __future__ import annotations

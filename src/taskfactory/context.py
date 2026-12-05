@@ -1,4 +1,4 @@
-"""Per-invocation run context: run directory, LLM client, event log."""
+"""Everything one ``tf`` command needs: its run folder, the AI client and an event log."""
 
 from __future__ import annotations
 

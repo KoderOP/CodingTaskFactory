@@ -1,11 +1,11 @@
-"""Select the most relevant source excerpts for a feature within a size budget.
+"""Pick the parts of click's code worth showing the AI when space is tight.
 
-Small-context mode (e.g. Groq free tier, 8K tokens/minute) cannot send whole
-files such as click's ``core.py`` (~37K tokens). Instead the files a proposal
-touches are split into AST units - module-level functions, class headers and
-individual methods - each unit is scored against the proposal's vocabulary,
-and the best units are included verbatim (so search/replace edits can be
-copied from them) until the character budget is used.
+On a small plan (like Groq's free tier) we can't send whole files: click's
+core.py alone is about 37K tokens. So we cut each file into pieces (each
+function, each method, each class header), score every piece by how much it
+has to do with the feature, and send the best pieces until the size limit is
+reached. Pieces are copied word for word, so the AI can quote them exactly
+in its "find this text" edits.
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ _STOP = {
 @dataclass
 class Unit:
     file: str
-    name: str  # e.g. "Option.__init__", "Group", "_complete_visible_commands"
-    start: int  # 1-based, inclusive (decorators included)
+    name: str  # e.g. "Option.__init__", "Group" or "_complete_visible_commands"
+    start: int  # first line, counting from 1 (decorators included)
     end: int
     text: str
     score: float = 0.0
@@ -67,13 +67,13 @@ def units(path: Path, rel: str) -> list[Unit]:
             start, end = span(node)
             methods = [m for m in node.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef))]
             first = min((span(m)[0] for m in methods), default=end + 1)
-            # Class header: signature, docstring and class attributes up to the first method.
+            # The class header: everything before its first method.
             add(node.name, start, max(start, first - 1))
             for m in methods:
                 add(f"{node.name}.{m.name}", *span(m))
         elif isinstance(node, (ast.Import, ast.ImportFrom)) and rel.endswith("__init__.py"):
             add("imports", *span(node))
-    # Merge consecutive import lines of __init__.py into one unit.
+    # In __init__.py, treat the whole import list as one piece.
     if rel.endswith("__init__.py"):
         imports = [u for u in out if u.name == "imports"]
         if imports:
@@ -89,39 +89,13 @@ def score(unit: Unit, vocab: set[str], must: set[str]) -> float:
     s = 3.0 * len(name_words & vocab) + 1.0 * len(body_words & vocab)
     if unit.name in must or (unit.name.split(".")[0] in must and unit.name.endswith("__init__")):
         s += 50
-    # Prefer compact units: long ones cost budget.
+    # Prefer short pieces: long ones use up the space quickly.
     return s / (1 + len(unit.text) / 4000)
 
 
-def select(root: Path, files: list[str], texts: list[str], budget_chars: int,
-           must: set[str] | None = None) -> str:
-    """Return rendered excerpts of ``files`` most relevant to ``texts``."""
-    vocab = vocabulary(*texts)
-    must = must or set()
-    pool: list[Unit] = []
-    for rel in files:
-        path = root / rel
-        if path.is_file() and rel.endswith(".py"):
-            pool += units(path, rel)
-    for u in pool:
-        u.score = score(u, vocab, must)
-    chosen: list[Unit] = []
-    used = 0
-    for u in sorted(pool, key=lambda u: -u.score):
-        if u.score <= 0:
-            break
-        size = len(u.text) + 80
-        if used + size > budget_chars:
-            continue
-        chosen.append(u)
-        used += size
-    chosen.sort(key=lambda u: (u.file, u.start))
-    return "\n".join(u.render() for u in chosen)
-
-
 def _strip_class_docstring(unit: Unit) -> list[Unit]:
-    """Class headers: drop the (often long) docstring but keep everything shown
-    verbatim: the ``class`` line(s) and the attribute block become two units."""
+    """Skip a class's (often long) docstring. The class line and its attributes
+    are kept word for word, as two separate pieces."""
     if "." in unit.name or unit.name == "imports":
         return [unit]
     text = unit.text if not unit.text.rstrip().endswith(":") else unit.text + "    pass\n"
@@ -147,7 +121,7 @@ def _strip_class_docstring(unit: Unit) -> list[Unit]:
 
 
 def index(root: Path, files: list[str]) -> str:
-    """Compact listing of unit names per file, e.g. ``Option: __init__, get_help_record``."""
+    """A short table of contents, e.g. ``Option: __init__, get_help_record``."""
     out = []
     for rel in files:
         path = root / rel
@@ -166,8 +140,8 @@ def index(root: Path, files: list[str]) -> str:
 
 def render(root: Path, files: list[str], names: list[str], texts: list[str],
            budget_chars: int) -> tuple[str, list[str]]:
-    """Render the named units first (in the given order), then fill the rest of
-    the budget with the best-scoring units. Returns (text, unknown names)."""
+    """Show the pieces the AI asked for first, then fill the remaining space with
+    the best matches. Also returns names the AI asked for that don't exist."""
     pool: dict[str, Unit] = {}
     for rel in files:
         path = root / rel
