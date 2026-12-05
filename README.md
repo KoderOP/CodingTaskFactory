@@ -1,4 +1,4 @@
-# tracii-task-factory
+# Tracii Task Factory
 
 **A pipeline that writes coding tasks for AI agents, and proves every task is fair.**
 
